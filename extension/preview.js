@@ -109,8 +109,7 @@
   let active;
   let panel;
 
-  function readDetails(html) {
-    const doc = new DOMParser().parseFromString(html, 'text/html');
+  function readDetails(doc) {
     const result = new Map();
     for (const group of doc.querySelectorAll('ul, ol')) {
       if (group.closest('#classifiedDescription, .classifiedDescription')) continue;
@@ -240,7 +239,7 @@
           signal: AbortSignal.any([request.controller.signal, AbortSignal.timeout(7000)])
         });
         if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) throw new Error();
-        data = readDetails(await response.text());
+        data = readDetails(new DOMParser().parseFromString(await response.text(), 'text/html'));
         if (data.parts.size || data.damage) {
           if (cache.size >= 40) cache.delete(cache.keys().next().value);
           cache.set(request.url, data);
@@ -306,4 +305,5 @@
   });
   window.addEventListener('scroll', close, { capture: true, passive: true });
   window.addEventListener('resize', close);
+  initVehicleComparison(readDetails);
 })();

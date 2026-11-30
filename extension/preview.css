@@ -117,3 +117,5 @@
 [data-kp-no-video] .kp-review-player,
 [data-kp-no-ai] .kp-ai-toggle,
 [data-kp-no-ai] .kp-ai { display: none !important; }
+.kp-compare-add { display:inline-block; margin:4px 6px; padding:3px 7px; background:#fff; color:#174f72; border:1px solid #aab9c6; border-radius:4px; cursor:pointer; font:12px system-ui,sans-serif }
+.kp-compare-add[aria-pressed="true"] { background:#e8f2f7 }

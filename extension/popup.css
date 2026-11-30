@@ -12,3 +12,4 @@ input { width: 17px; height: 17px; accent-color: #15526a; }
 .status:empty { display: none; }
 footer { margin-top: 12px; text-align: right; }
 footer a { color: #15526a; font-size: 12px; text-underline-offset: 3px; }
+.support-link { display: inline-block; margin-top: 8px; color: #15526a; font-weight: 600; text-underline-offset: 3px; }

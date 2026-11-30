@@ -1,17 +1,27 @@
 # Kaporta Önizleme (Sahibinden Chrome Eklentisi)
 
-Sahibinden.com otomobil ve SUV ilanları için kaporta önizleme, videolu inceleme ve yapay zekâ destekli ilan özeti eklentisi.
+Sahibinden.com otomobil ve SUV ilanları için kaporta şeması önizleme, videolu inceleme ve yapay zekâ destekli ilan özeti sunan Chrome eklentisi.
 
 ## Özellikler
-- **Kaporta önizleme:** Arama sonuçlarında ilan başlığının üzerine gelince kaporta şeması ve ağır hasar kaydını gösterir.
-- **Videolu inceleme:** İlan detayında araç marka/model/yılına göre And Çetin YouTube incelemesini açar.
-- **Yapay zekâ incelemesi ve gider tahmini:** İlan bilgilerini ve satıcı açıklamasını özetler, MTV / trafik sigortası / kasko / yakıt için yıllık gider tahmini sunar.
+- **Kaporta önizleme:** Arama sonuçlarında ilan başlığının üzerine gelince kaporta şeması, renk göstergesi (`B / LB / D`) ve ağır hasar kaydını gösterir.
+- **Videolu inceleme:** İlan detayında araç marka, model ve yılına göre eşleşen And Çetin YouTube incelemesini açar.
+- **Yapay zekâ incelemesi ve gider tahmini:** İlan teknik alanlarını ve satıcı açıklamasını özetler; MTV, trafik sigortası, kasko ve yakıt için yıllık gider tahmini sunar.
 
-## Kurulum (Chrome / Edge / Brave)
-1. Bu depoyu indirin (**Code → Download ZIP**) ve ZIP dosyasını bir klasöre çıkarın.
-2. Tarayıcıda `chrome://extensions` adresini açın.
-3. Sağ üstten **Geliştirici modu (Developer mode)** anahtarını açın.
-4. **Paketlenmemiş öğe yükle (Load unpacked)** butonuna tıklayıp indirilen klasörün içindeki `extension` klasörünü seçin.
+## Adım Adım Kurulum (Chrome / Edge / Brave)
+
+1. **İndir:** Bu sayfanın sağ üstündeki yeşil **`<> Code`** butonuna tıkla ve **`Download ZIP`** seçeneğiyle projeyi indir.
+2. **Klasöre çıkar:** İndirdiğin `kaporta-onizleme-main.zip` dosyasına sağ tıkla ve **Tümünü Ayıkla (Extract All)** diyerek kalıcı bir klasöre çıkar (örneğin `Belgelerim\kaporta-onizleme`).
+   > Kurulumdan sonra bu klasörü silme; tarayıcı eklentiyi bu klasörden çalıştırır.
+3. **Uzantılar sayfasını aç:** Tarayıcının adres çubuğuna aşağıdakini yazıp Enter'a bas:
+   - Chrome / Brave: `chrome://extensions`
+   - Edge: `edge://extensions`
+4. **Geliştirici modunu aç:** Sağ üstteki **Geliştirici modu (Developer mode)** anahtarını aç.
+   > Sol üstte **Paketlenmemiş öğe yükle** butonu görünmezse sayfayı `F5` ile yenile veya Geliştirici modunu kapatıp tekrar aç.
+5. **Eklentiyi yükle:** Sol üstteki **Paketlenmemiş öğe yükle (Load unpacked)** butonuna tıkla (**Uzantı paketle** değil).
+6. **`extension` klasörünü seç:** Çıkardığın klasörün içindeki **`extension`** alt klasörünü (içinde `manifest.json` bulunan klasör) seçip **Klasör Seç** de.
+   > Üst klasörü (`kaporta-onizleme-main`) veya `.zip` dosyasını seçersen *"Manifest dosyası eksik veya okunamıyor"* hatası alırsın. Mutlaka içindeki **`extension`** klasörünü seç.
+7. **Kullan:** `sahibinden.com` otomobil/SUV arama sonuçlarında ilan başlıklarının üzerine gelerek kaporta önizlemesini, ilan detayında ise **Videolu incelemeyi gör** ve **Yapay zekâ ile yorumla** butonlarını kullanabilirsin.
 
 ## Güncelleme
-Yeni sürüm yayınlandığında ZIP dosyasını indirip mevcut klasörün üzerine yazın ve `chrome://extensions` sayfasından **Kaporta Önizleme** kartındaki yenile simgesine tıklayın.
+1. Yeni sürümün ZIP dosyasını indirip mevcut klasörün üzerine çıkar.
+2. `chrome://extensions` sayfasında **Kaporta Önizleme** kartındaki yenile simgesine tıkla.

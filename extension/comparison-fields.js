@@ -3,7 +3,7 @@ const comparisonFields = (() => {
     'Yıl': ['Model Yılı', 'Model Yıl'],
     'Fiyat': [],
     'KM': ['Kilometre', 'Kilometresi', 'Araç KM', 'Km Bilgisi'],
-    'Yakıt Tipi': ['Yakıt', 'Yakıt Türü'],
+    'Yakıt Tipi': ['Yakıt', 'Yakıt Türü', 'Yakıt / Motor Tipi'],
     'Vites': ['Vites Tipi', 'Şanzıman'],
     'Ağır Hasar Kayıtlı': ['Ağır Hasar Kaydı', 'Ağır Hasar Kayıtlı mı', 'Ağır Hasar Kaydı Var mı'],
     'Servis Garantisi': ['Servis Garantili', 'Yetkili Servis Garantisi'],
@@ -30,11 +30,50 @@ const comparisonFields = (() => {
       }
     }
     if (!doc) return fields;
-    for (const item of doc.querySelectorAll('.classifiedInfoList li, .classifiedInfoList tr')) {
-      const label = item.querySelector('strong, th, td:first-child, label');
+    // Detail layouts use different container classes. Locate the facts block
+    // from the listing-number label and read label/value siblings within it.
+    const candidates = doc.querySelectorAll('strong, th, dt, label, span, b, div, td');
+    for (const candidate of candidates) {
+      if (candidate.childElementCount || normalize(candidate.textContent) !== 'ilanno') continue;
+      let block = candidate.parentElement;
+      while (block && block !== doc.body && block.textContent.length < 18000) {
+        const text = block.textContent;
+        if (/Marka/i.test(text) && /Model/i.test(text) && /Vites|Yakıt/i.test(text)) break;
+        block = block.parentElement;
+      }
+      if (!block || block === doc.body || block.textContent.length >= 18000) continue;
+      for (const label of block.querySelectorAll('*')) {
+        if (label.childElementCount || !lookup.has(normalize(label.textContent))) continue;
+        let node = label;
+        while (node && node !== block) {
+          let sibling = node.nextSibling;
+          while (sibling && !sibling.textContent.trim().replace(/^:$/, '')) sibling = sibling.nextSibling;
+          if (sibling) {
+            add(label.textContent, sibling.textContent);
+            break;
+          }
+          node = node.parentElement;
+        }
+      }
+      break;
+    }
+    for (const item of doc.querySelectorAll('.classifiedInfoList li, .classifiedInfoList tr, .classifiedInfo li, .classifiedInfo tr')) {
+      const label = item.querySelector('strong, th, td:first-child, label') || item.firstElementChild;
       if (!label) continue;
       const text = item.textContent;
       add(label.textContent, text.slice(text.indexOf(label.textContent) + label.textContent.length));
+    }
+    if (doc.defaultView && doc.body) {
+      const lines = doc.body.innerText.split(/\n/).map(line => line.trim()).filter(Boolean);
+      const start = lines.findIndex(line => normalize(line) === 'ilanno');
+      if (start >= 0) {
+        for (let i = start + 1; i < Math.min(lines.length - 1, start + 100); i++) {
+          if (/^(Takas|İlan ile İlgili Şikayetim Var|İlan Detayları)$/i.test(lines[i])) break;
+          if (lookup.has(normalize(lines[i])) && !lookup.has(normalize(lines[i + 1]))) {
+            add(lines[i], lines[i + 1]);
+          }
+        }
+      }
     }
     const price = doc.querySelector('.classifiedInfo h3, .classified-price-wrapper')?.textContent.match(/[\d.]+(?:,\d+)?\s*TL/i);
     if (price) fields.Fiyat = price[0];
@@ -42,5 +81,9 @@ const comparisonFields = (() => {
     if (parts.size) fields.Kaporta = [...parts].map(([part,status]) => part + ' · ' + status[1]).join('\n');
     return fields;
   }
-  return { names, collect };
+  function hasDetails(fields) {
+    return Boolean(fields['Yıl'] && fields.KM && fields.Vites && fields['Yakıt Tipi']
+      && fields['Ağır Hasar Kayıtlı'] && (fields['Servis Garantisi'] || fields.Garanti));
+  }
+  return { names, collect, hasDetails };
 })();

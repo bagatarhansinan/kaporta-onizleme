@@ -1,5 +1,11 @@
 async function initVehicleComparison() {
   const vehicle = /^\/ilan\/vasita-(?:otomobil|arazi-suv-pickup)-[^/]+-(\d+)\/detay\/?$/;
+  chrome.runtime.onMessage.addListener((message, sender, reply) => {
+    if (message?.type !== 'readComparisonDetails' || sender.id !== chrome.runtime.id) return;
+    const match = vehicle.exec(location.pathname);
+    if (!match || message.key !== 'vehicle:' + match[1]) return;
+    reply(comparisonFields.collect(document));
+  });
   const selected = new Set();
   const buttons = new Map();
   function refresh(key) {

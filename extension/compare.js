@@ -60,16 +60,62 @@ async function render() {
     remove.textContent = 'Listeden çıkar';
     remove.onclick = () => chrome.storage.local.remove(key);
     th.append(link,remove);
+    if (refreshState.has(key)) {
+      const status = document.createElement('small');
+      status.textContent = refreshState.get(key);
+      th.append(status);
+    }
   }
   const body = table.createTBody();
   for (const name of comparisonFields.names) {
     const values = entries.map(([,car])=> car.fields[name] || '');
+    if (name === 'Garanti' && values.every(value => !value)) continue;
     if (entries.length > 1 && differences.checked && new Set(values).size === 1) continue;
     const row = body.insertRow();
     header(row,name,'row');
     for (const value of values) showValue(row.insertCell(), name, value);
   }
 }
+const refreshState = new Map();
+
+async function refreshSavedListings() {
+  const saved = await chrome.storage.local.get(null);
+  for (const [key, car] of Object.entries(saved)) {
+    if (!key.startsWith('vehicle:') || comparisonFields.hasDetails(car.fields)) continue;
+    const listing = /^https:\/\/(?:www\.)?sahibinden\.com\/ilan\/vasita-(?:otomobil|arazi-suv-pickup)-[^/?#]+-(\d+)\/detay\/?$/.exec(car.href);
+    if (!listing || key !== 'vehicle:' + listing[1]) continue;
+    if (!(await chrome.storage.local.get(key))[key]) continue;
+    refreshState.set(key, 'İlan okunuyor…');
+    await render();
+    let tab;
+    let usedByUser = false;
+    const onActivated = info => { if (info.tabId === tab?.id) usedByUser = true; };
+    chrome.tabs.onActivated.addListener(onActivated);
+    try {
+      tab = await chrome.tabs.create({ url: car.href, active: false });
+      let fields;
+      for (let attempt = 0; attempt < 24; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        if ((await chrome.tabs.get(tab.id)).status !== 'complete') continue;
+        fields = await chrome.tabs.sendMessage(tab.id, { type: 'readComparisonDetails', key }).catch(() => null);
+        if (fields?.Vites && fields?.['Yakıt Tipi']) break;
+      }
+      const latest = (await chrome.storage.local.get(key))[key];
+      if (latest && fields && Object.keys(fields).length) {
+        await chrome.storage.local.set({ [key]: { ...latest, fields: { ...latest.fields, ...fields } } });
+      }
+      if (!fields?.Vites || !fields?.['Yakıt Tipi']) throw new Error();
+      refreshState.delete(key);
+    } catch {
+      refreshState.set(key, 'Detay okunamadı. İlanı açarak güncelle.');
+    } finally {
+      if (tab && !usedByUser) await chrome.tabs.remove(tab.id).catch(() => {});
+      chrome.tabs.onActivated.removeListener(onActivated);
+    }
+    await render();
+  }
+}
+
 differences.onchange = render;
 chrome.storage.onChanged.addListener(render);
-render();
+render().then(refreshSavedListings);

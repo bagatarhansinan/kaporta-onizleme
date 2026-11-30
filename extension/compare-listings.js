@@ -51,8 +51,7 @@ async function initVehicleComparison() {
         if (!doc) {
           button.textContent = 'Ekleniyor…';
           try {
-            const response = await fetch(href,{mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(6000)});
-            if (response.ok) doc = new DOMParser().parseFromString(await response.text(),'text/html');
+            doc = await comparisonFields.fetchDetail(href);
           } catch { /* Search row fields can still be compared. */ }
         }
         const fields = comparisonFields.collect(doc, row);

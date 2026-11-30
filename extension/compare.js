@@ -87,18 +87,13 @@ async function refreshSavedListings() {
     if (!(await chrome.storage.local.get(key))[key]) continue;
     refreshState.set(key, 'İlan okunuyor…');
     await render();
-    let tab;
-    let usedByUser = false;
-    const onActivated = info => { if (info.tabId === tab?.id) usedByUser = true; };
-    chrome.tabs.onActivated.addListener(onActivated);
     try {
-      tab = await chrome.tabs.create({ url: car.href, active: false });
-      let fields;
-      for (let attempt = 0; attempt < 24; attempt++) {
-        await new Promise(resolve => setTimeout(resolve, 500));
-        if ((await chrome.tabs.get(tab.id)).status !== 'complete') continue;
-        fields = await chrome.tabs.sendMessage(tab.id, { type: 'readComparisonDetails', key }).catch(() => null);
-        if (fields?.Vites && fields?.['Yakıt Tipi']) break;
+      const [openTab] = await chrome.tabs.query({ url: car.href });
+      let fields = openTab && await chrome.tabs.sendMessage(openTab.id, {
+        type: 'readComparisonDetails', key
+      }).catch(() => null);
+      if (!fields || !Object.keys(fields).length) {
+        fields = comparisonFields.collect(await comparisonFields.fetchDetail(car.href));
       }
       const latest = (await chrome.storage.local.get(key))[key];
       if (latest && fields && Object.keys(fields).length) {
@@ -108,9 +103,6 @@ async function refreshSavedListings() {
       refreshState.delete(key);
     } catch {
       refreshState.set(key, 'Detay okunamadı. İlanı açarak güncelle.');
-    } finally {
-      if (tab && !usedByUser) await chrome.tabs.remove(tab.id).catch(() => {});
-      chrome.tabs.onActivated.removeListener(onActivated);
     }
     await render();
   }

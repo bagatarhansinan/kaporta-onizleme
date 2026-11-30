@@ -85,5 +85,16 @@ const comparisonFields = (() => {
     return Boolean(fields['Yıl'] && fields.KM && fields.Vites && fields['Yakıt Tipi']
       && fields['Ağır Hasar Kayıtlı'] && (fields['Servis Garantisi'] || fields.Garanti));
   }
-  return { names, collect, hasDetails };
+  async function fetchDetail(href) {
+    const response = await fetch(href, {
+      credentials: 'include',
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) {
+      throw new Error('İlan detayı okunamadı.');
+    }
+    return new DOMParser().parseFromString(await response.text(), 'text/html');
+  }
+  return { names, collect, hasDetails, fetchDetail };
 })();

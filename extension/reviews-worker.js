@@ -73,10 +73,32 @@ async function loadCatalog() {
   );
 }
 
+const BRAND_ALIASES = {
+  volkswagen: 'vw',
+  'mercedes benz': 'mercedes',
+  'ds automobiles': 'ds',
+  renaut: 'renault',
+  kgm: 'ssangyong',
+  'kg mobility': 'ssangyong',
+  'range rover': 'land rover'
+};
+
 function normalize(text) {
-  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
-    .replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, ' ').trim()
-    .replace(/^volkswagen$/, 'vw');
+  return String(text || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+    .replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function normalizeBrand(text) {
+  const value = normalize(text);
+  return BRAND_ALIASES[value] || value;
+}
+
+function baseModel(rowModel) {
+  let value = normalize(rowModel);
+  const cut = value.match(/^(.*?)\s+\d\s+\d\b/);
+  if (cut && cut[1].trim().length >= 2) value = cut[1].trim();
+  value = value.replace(/\s+(?:tdi|tsi|etsi|e tsi|tfsi|fsi|mpi|gdi|tgdi|t gdi|dci|tce|sce|hdi|bluehdi|puretech|multijet|jtd|cdti|crdi|vtec|vvt|vvti|hybrid|hibrit|phev|electric|elektrik|ev|4matic|xdrive|quattro|dsg|dct|eat8|eat6|s tronic|tiptronic|sd4|si4|td4|d4d|skyactiv|ecoboost|ecoblue|fire|firefly|etorq|e torq)\b.*$/i, '').trim();
+  return value;
 }
 
 function videoLink(value) {
@@ -106,26 +128,43 @@ chrome.runtime.onMessage.addListener((request, sender, reply) => {
     throw error;
   });
   catalog.then(rows => {
-    const brand = normalize(request.brand);
+    const brand = normalizeBrand(request.brand);
     const model = normalize(request.model);
-    const slug = ' ' + normalize(request.slug) + ' ';
+    const slug = normalize(request.slug);
+    const haystack = ' ' + model + ' ' + slug + ' ';
+    const hayTokens = new Set((model + ' ' + slug).split(' ').filter(Boolean));
     const matches = [];
     for (const row of rows) {
-      const candidate = normalize(row.brand);
+      const candidate = normalizeBrand(row.brand);
       const delta = Math.abs(Number(row.year) - Number(request.year));
-      if (!Number.isFinite(delta) || delta > 2 || /\bvs\b/i.test(row.model)) continue;
-      if (brand ? brand !== candidate : !(slug.includes(' ' + candidate + ' ') ||
-          (candidate === 'vw' && slug.includes(' volkswagen ')))) continue;
-      const key = normalize(row.model);
-      if (!key || /^\d$/.test(key)) continue;
-      const exact = key === model;
-      if (!exact && !(' ' + model + ' ').includes(' ' + key + ' ') &&
-          !slug.includes(' ' + key + ' ')) continue;
+      if (!Number.isFinite(delta) || delta > 4 || /\bvs\.?\b/i.test(row.model)) continue;
+      if (brand) {
+        if (brand !== candidate) continue;
+      } else {
+        const rawCandidate = normalize(row.brand);
+        if (!haystack.includes(' ' + rawCandidate + ' ') &&
+            !haystack.includes(' ' + candidate + ' ') &&
+            !(candidate === 'vw' && haystack.includes(' volkswagen '))) continue;
+      }
+      const full = normalize(row.model);
+      const base = baseModel(row.model);
+      if (!base || /^\d$/.test(base)) continue;
+      const compactBase = base.replace(/\s+/g, '');
+      const fullMatch = full === model || haystack.includes(' ' + full + ' ');
+      const baseMatch = haystack.includes(' ' + base + ' ') ||
+        (base.includes(' ') && compactBase.length >= 3 && haystack.includes(' ' + compactBase + ' '));
+      if (!fullMatch && !baseMatch) continue;
       const url = videoLink(row.link);
-      if (url) matches.push({ row, url, delta, exact, length: key.length });
+      if (!url) continue;
+      const overlap = full.split(' ').filter(token => hayTokens.has(token)).length;
+      matches.push({ row, url, delta, fullMatch, baseLen: base.length, overlap });
     }
-    matches.sort((a, b) => Number(b.exact) - Number(a.exact) ||
-      b.length - a.length || a.delta - b.delta);
+    matches.sort((a, b) =>
+      Number(b.fullMatch) - Number(a.fullMatch) ||
+      b.baseLen - a.baseLen ||
+      b.overlap - a.overlap ||
+      a.delta - b.delta
+    );
     const best = matches[0];
     reply(best ? {
       url: best.url,

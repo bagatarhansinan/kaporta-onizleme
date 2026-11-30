@@ -1,0 +1,23 @@
+const controls = [...document.querySelectorAll('input[type="checkbox"]')];
+const status = document.querySelector('#settings-status');
+
+async function initialize() {
+  const values = await chrome.storage.local.get(controls.map(input => input.id));
+  for (const input of controls) {
+    input.checked = values[input.id] !== false;
+    input.disabled = false;
+    input.addEventListener('change', async () => {
+      input.disabled = true;
+      try {
+        await chrome.storage.local.set({ [input.id]: input.checked });
+        status.textContent = '';
+      } catch {
+        input.checked = !input.checked;
+        status.textContent = 'Ayar kaydedilemedi.';
+      } finally {
+        input.disabled = false;
+      }
+    });
+  }
+}
+initialize().catch(() => { status.textContent = 'Ayarlar okunamadı.'; });

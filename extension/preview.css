@@ -112,3 +112,8 @@
   font: 13px/1.4 system-ui, sans-serif;
   text-decoration: underline;
 }
+[data-kp-no-preview] .kp-preview,
+[data-kp-no-video] .kp-video-toggle,
+[data-kp-no-video] .kp-review-player,
+[data-kp-no-ai] .kp-ai-toggle,
+[data-kp-no-ai] .kp-ai { display: none !important; }

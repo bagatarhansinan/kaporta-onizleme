@@ -41,6 +41,7 @@
   controls.className = 'kp-review-controls';
   const button = document.createElement('button');
   button.type = 'button';
+  button.classList.add('kp-video-toggle');
   button.textContent = 'Videolu incelemeyi gör';
   const status = document.createElement('span');
   status.setAttribute('role', 'status');
@@ -57,6 +58,7 @@
 
   const aiButton = document.createElement('button');
   aiButton.type = 'button';
+  aiButton.classList.add('kp-ai-toggle');
   aiButton.textContent = 'Yapay zekâ ile yorumla';
   button.after(aiButton);
   const aiPanel = document.createElement('section');
@@ -149,16 +151,12 @@
   });
 
   function showAnnualCosts(remoteRates) {
-    const currentYear = new Date().getFullYear();
-    const rates = {
-      year: Number(remoteRates?.year) || currentYear,
-      updatedAt: remoteRates?.updatedAt || String(currentYear),
-      trafficInsurance: Number(remoteRates?.trafficInsurance) || 19893,
-      fuel: {
-        petrol: Number(remoteRates?.fuel?.petrol) || 68.4,
-        diesel: Number(remoteRates?.fuel?.diesel) || 84.6,
-        lpg: Number(remoteRates?.fuel?.lpg) || 50.7
-      }
+    const tariffYear = 2026;
+    const rates = remoteRates || {
+      year: 2026,
+      updatedAt: 'Kasım 2026 · kayıtlı referans',
+      trafficInsurance: 19893,
+      fuel: { petrol: 68.4, diesel: 84.6, lpg: 50.7 }
     };
     const money = n => Math.round(n).toLocaleString('tr-TR') + ' TL';
     const range = ([a, b]) => a === b ? money(a) : money(a) + ' – ' + money(b);
@@ -180,7 +178,7 @@
       [4000,[139721,120647,71048,31704,12624],[153684,132712,78152,34878,13886],[167671,144770,85271,38053,15147]],
       [Infinity,[228681,171485,101555,45632,17705],[251554,188627,111714,50206,19472],[274415,205781,121873,54769,21251]]
     ];
-    const age = currentYear - year + 1;
+    const age = tariffYear - year + 1;
     const column = [3, 6, 11, 15, Infinity].findIndex(limit => age <= limit);
     const band = bands.find(([max]) => cc <= max);
     const mtv = cc && year >= 1900 && age >= 1 && !electric && /vasita-otomobil-/.test(location.pathname)
@@ -196,7 +194,7 @@
     const unitPrice = lpg ? rates.fuel.lpg : diesel ? rates.fuel.diesel : rates.fuel.petrol;
     const liters = consumption * 150;
     const fuelCost = liters * unitPrice;
-    addLine('h4', `Yıllık gider tahmini · ${rates.year} bütçe senaryosu`);
+    addLine('h4', 'Yıllık gider tahmini');
     addLine('p', 'MTV: ' + (mtv ? `${range(mtv)} (ilk tescil model yılı varsayımı, ${cc} cc · ${ccSource}, GİB 2026 tarifesi).` :
       'Ruhsattaki araç sınıfı, ilk tescil ve motor bilgileriyle hesaplanmalı.'));
     addLine('p', `Trafik sigortası: ${money(insurance)} · İstanbul, 4. basamak otomobil tavan primi (${rates.updatedAt}).`);

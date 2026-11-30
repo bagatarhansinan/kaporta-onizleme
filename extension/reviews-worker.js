@@ -40,7 +40,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   }).then(async r => {
     if (!r.ok) return reply({ rates: null });
     const data = await r.json().catch(() => null);
-    if (data && typeof data === 'object' && data.fuel && typeof data.trafficInsurance === 'number') {
+    if (typeof data?.updatedAt === 'string' && data.updatedAt.trim() &&
+        [data.trafficInsurance, data.fuel?.petrol, data.fuel?.diesel, data.fuel?.lpg]
+          .every(value => Number.isFinite(value) && value > 0)) {
       cachedRates = data;
       cachedRatesAt = Date.now();
       return reply({ rates: data });

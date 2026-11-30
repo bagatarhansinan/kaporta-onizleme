@@ -254,6 +254,7 @@
   }
 
   function enter(event) {
+    if (kaportaSettings.disabled('preview')) return;
     const link = event.target.closest?.(titleSelector);
     if (!link || active?.link === link) return;
     const url = new URL(link.href, location.href);

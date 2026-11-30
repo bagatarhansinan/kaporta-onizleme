@@ -1,11 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Kaporta Önizleme",
-  "version": "0.2.20",
+  "version": "0.2.27",
+  "permissions": ["storage"],
   "description": "Sahibinden otomobil ilanlarının kaporta bilgilerini arama sonuçlarında gösterir.",
   "update_url": "https://arac-api.bagatarhan.com.tr/updates.xml",
   "icons": {
     "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
@@ -15,6 +17,16 @@
   ],
   "background": {
     "service_worker": "reviews-worker.js"
+  },
+  "action": {
+    "default_title": "Kaporta Önizleme",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "web_accessible_resources": [
     {
@@ -37,6 +49,7 @@
         "preview.css"
       ],
       "js": [
+        "settings.js",
         "preview.js",
         "reviews.js"
       ]

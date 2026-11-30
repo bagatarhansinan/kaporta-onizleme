@@ -1,5 +1,38 @@
 const table = document.querySelector('#cars');
 const differences = document.querySelector('#diff');
+function showValue(cell, name, value) {
+  if (!value) {
+    cell.className = 'missing';
+    cell.textContent = 'Belirtilmemiş';
+    return;
+  }
+  if (name === 'Kaporta') {
+    const parts = new Map();
+    for (const line of value.split('\n')) {
+      const [part, label] = line.split(' · ');
+      const status = vehicleDiagram.statuses[label?.toLocaleLowerCase('tr')];
+      if (status) parts.set(part, status);
+    }
+    if (parts.size) {
+      const diagram = document.createElement('div');
+      diagram.className = 'diagram';
+      diagram.append(vehicleDiagram.createCanvas(parts), vehicleDiagram.createLegend());
+      cell.append(diagram);
+      return;
+    }
+  }
+  const normalized = value.toLocaleLowerCase('tr');
+  if (['evet','hayır','var','yok'].includes(normalized)) {
+    const yes = ['evet','var'].includes(normalized);
+    const badge = document.createElement('span');
+    const favorable = name === 'Ağır Hasar Kayıtlı' ? !yes : yes;
+    badge.className = 'badge ' + (favorable ? 'good' : 'risk');
+    badge.textContent = yes ? '✓ Evet' : '× Hayır';
+    cell.append(badge);
+    return;
+  }
+  cell.textContent = value;
+}
 async function render() {
   const entries = Object.entries(await chrome.storage.local.get(null)).filter(([key])=>key.startsWith('vehicle:'));
   table.replaceChildren();
@@ -29,12 +62,12 @@ async function render() {
     th.append(link,remove);
   }
   const body = table.createTBody();
-  for (const name of Object.keys(entries[0][1].fields)) {
-    const values = entries.map(([,car])=> car.fields[name] || 'Bilgi yok');
+  for (const name of comparisonFields.names) {
+    const values = entries.map(([,car])=> car.fields[name] || '');
     if (entries.length > 1 && differences.checked && new Set(values).size === 1) continue;
     const row = body.insertRow();
     header(row,name,'row');
-    for (const value of values) row.insertCell().textContent = value;
+    for (const value of values) showValue(row.insertCell(), name, value);
   }
 }
 differences.onchange = render;

@@ -1,10 +1,17 @@
 const comparisonFields = (() => {
   const aliases = {
     'Yıl': ['Model Yılı', 'Model Yıl'],
+    'Marka': [],
+    'Seri': [],
+    'Model': [],
     'Fiyat': [],
     'KM': ['Kilometre', 'Kilometresi', 'Araç KM', 'Km Bilgisi'],
     'Yakıt Tipi': ['Yakıt', 'Yakıt Türü', 'Yakıt / Motor Tipi'],
     'Vites': ['Vites Tipi', 'Şanzıman'],
+    'Motor Gücü': ['Motor Gücü (HP)', 'Motor Gücü (BG)'],
+    'Motor Hacmi': ['Motor Hacmi (cc)', 'Silindir Hacmi'],
+    'Çekiş': ['Çekiş Tipi'],
+    'Kimden': ['Satıcı Tipi'],
     'Ağır Hasar Kayıtlı': ['Ağır Hasar Kaydı', 'Ağır Hasar Kayıtlı mı', 'Ağır Hasar Kaydı Var mı'],
     'Servis Garantisi': ['Servis Garantili', 'Yetkili Servis Garantisi'],
     'Garanti': ['Garantili', 'Garanti Durumu'],
@@ -82,8 +89,9 @@ const comparisonFields = (() => {
     return fields;
   }
   function hasDetails(fields) {
-    return Boolean(fields['Yıl'] && fields.KM && fields.Vites && fields['Yakıt Tipi']
-      && fields['Ağır Hasar Kayıtlı'] && (fields['Servis Garantisi'] || fields.Garanti));
+    const required = ['Yıl', 'Marka', 'Seri', 'Model', 'KM', 'Vites', 'Yakıt Tipi',
+      'Motor Gücü', 'Motor Hacmi', 'Çekiş', 'Kimden', 'Ağır Hasar Kayıtlı'];
+    return required.every(name => fields[name]) && Boolean(fields['Servis Garantisi'] || fields.Garanti);
   }
   async function fetchDetail(href) {
     const response = await fetch(href, {

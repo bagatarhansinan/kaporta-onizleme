@@ -92,8 +92,13 @@ async function refreshSavedListings() {
       let fields = openTab && await chrome.tabs.sendMessage(openTab.id, {
         type: 'readComparisonDetails', key
       }).catch(() => null);
-      if (!fields || !Object.keys(fields).length) {
-        fields = comparisonFields.collect(await comparisonFields.fetchDetail(car.href));
+      if (!fields || !comparisonFields.hasDetails({ ...car.fields, ...fields })) {
+        try {
+          const downloaded = comparisonFields.collect(await comparisonFields.fetchDetail(car.href));
+          fields = { ...downloaded, ...fields };
+        } catch (error) {
+          if (!fields) throw error;
+        }
       }
       const latest = (await chrome.storage.local.get(key))[key];
       if (latest && fields && Object.keys(fields).length) {

@@ -258,7 +258,6 @@
         frame.src = embed.href;
         frame.title = 'And Çetin araç incelemesi';
         frame.referrerPolicy = 'strict-origin-when-cross-origin';
-        frame.allowFullscreen = true;
         frame.allow = 'encrypted-media; picture-in-picture; fullscreen';
         const fallback = document.createElement('a');
         fallback.href = watch.href;

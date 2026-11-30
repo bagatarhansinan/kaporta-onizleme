@@ -47,7 +47,8 @@
     base.height = image.naturalHeight;
     const ctx = base.getContext('2d');
     ctx.drawImage(image, 0, 0);
-    const pixels = ctx.getImageData(0, 0, base.width, base.height).data;
+    const neutral = ctx.getImageData(0, 0, base.width, base.height);
+    const pixels = neutral.data;
     const visited = new Uint8Array(base.width * base.height);
     // Follow contiguous panel paint so wheels, glass and panel seams stay intact.
     const masks = regions.map(([x,y]) => {
@@ -70,7 +71,6 @@
       return path;
     });
     // Remove the sample paint even on antialiased edges outside the solid masks.
-    const neutral = ctx.getImageData(0, 0, base.width, base.height);
     for (let i = 4 * 50 * base.width; i < pixels.length; i += 4) {
       const [r, g, b] = pixels.subarray(i, i + 3);
       if (b <= r && r - g <= 5) continue; // neutral pixels and cream background

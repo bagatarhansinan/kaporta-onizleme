@@ -1,0 +1,16 @@
+# Cloudflare Wrangler local cache & state
+.wrangler/
+**/.wrangler/
+review-api/
+
+# Secrets & private signing keys (NEVER commit)
+*.pem
+*.crx
+.dev.vars
+.env
+.env.*
+
+# Dependencies & OS files
+node_modules/
+.DS_Store
+Thumbs.db

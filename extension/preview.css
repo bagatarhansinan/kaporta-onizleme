@@ -1,0 +1,114 @@
+.kp-preview {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 16px), 70vh);
+  padding: 0;
+  border: 1px solid #dedbd0;
+  border-radius: 6px;
+  background: #fffcee;
+  color: #383730;
+  box-shadow: 0 10px 32px #0007;
+  pointer-events: none;
+  font: 13px/1.35 system-ui, sans-serif;
+}
+
+.kp-preview p { margin: 0; padding: 8px 12px; color: inherit; font: inherit; }
+.kp-preview p:last-child:not(:first-child) { margin-top: 8px; }
+
+.kp-car { display: block; width: 100%; height: auto; border-radius: inherit; }
+.kp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 10px;
+  padding: 6px 10px;
+  border-top: 1px solid #e7e3d4;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #4a483e;
+}
+.kp-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kp-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+.kp-tint { fill: var(--kp-color); fill-opacity: .93; }
+.kp-marker { fill: #fff; text-anchor: middle; font: bold 11px system-ui, sans-serif; }
+.kp-local { --kp-color: #ad7448; }
+.kp-painted { --kp-color: #3d5e7c; }
+.kp-replaced { --kp-color: #a44735; }
+
+
+.kp-review-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+  font: 13px/1.4 system-ui, sans-serif;
+}
+
+.kp-review-controls button {
+  padding: 6px 12px;
+  border: 1px solid #2b5b87;
+  border-radius: 5px;
+  background: #102238;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+}
+
+.kp-review-player {
+  box-sizing: border-box;
+  width: min(100%, 800px);
+  margin: 12px auto 18px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #101010;
+}
+
+.kp-ai {
+  clear: both;
+  box-sizing: border-box;
+  width: min(100%, 680px);
+  padding: 18px 22px;
+  margin: 8px 0;
+  border: 1px solid #ccd3dc;
+  border-radius: 6px;
+  background: white;
+  color: #233449;
+  text-align: left;
+  font: 14px/1.6 system-ui, sans-serif;
+}
+.kp-ai h3 { margin: 0 0 12px; font-size: 17px; color: #173653; }
+.kp-ai h4 { margin: 16px 0 4px; color: #234865; font-size: 14px; }
+.kp-ai p { display: block; margin: 5px 0; line-height: 1.6; overflow-wrap: anywhere; }
+.kp-ai footer { margin-top: 14px; padding-top: 8px; border-top: 1px solid #dde5ea; font-size: 12px; color: #506078; }
+
+.kp-review-player iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+.kp-review-player a {
+  display: inline-block;
+  margin-top: 10px;
+  color: #fff;
+  font: 13px/1.4 system-ui, sans-serif;
+  text-decoration: underline;
+}

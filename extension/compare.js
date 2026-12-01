@@ -1,12 +1,18 @@
 const table = document.querySelector('#cars');
 const differences = document.querySelector('#diff');
-function showValue(cell, name, value) {
+const diagrams = new Map();
+function showValue(cell, name, value, key) {
   if (!value) {
     cell.className = 'missing';
     cell.textContent = 'Belirtilmemiş';
     return;
   }
   if (name === 'Kaporta') {
+    const cached = diagrams.get(key);
+    if (cached?.value === value) {
+      cell.append(cached.element);
+      return;
+    }
     const parts = new Map();
     for (const line of value.split('\n')) {
       const [part, label] = line.split(' · ');
@@ -17,6 +23,7 @@ function showValue(cell, name, value) {
       const diagram = document.createElement('div');
       diagram.className = 'diagram';
       diagram.append(vehicleDiagram.createCanvas(parts), vehicleDiagram.createLegend());
+      diagrams.set(key, { value, element: diagram });
       cell.append(diagram);
       return;
     }
@@ -35,6 +42,9 @@ function showValue(cell, name, value) {
 }
 async function render() {
   const entries = Object.entries(await chrome.storage.local.get(null)).filter(([key])=>key.startsWith('vehicle:'));
+  for (const key of diagrams.keys()) {
+    if (!entries.some(([id]) => id === key)) diagrams.delete(key);
+  }
   table.replaceChildren();
   document.querySelector('#summary').textContent = entries.length ? entries.length + ' araç seçildi.' :
     'Araç eklemek için ilan başlığının yanındaki + Karşılaştır düğmesini kullan.';
@@ -73,7 +83,7 @@ async function render() {
     if (entries.length > 1 && differences.checked && new Set(values).size === 1) continue;
     const row = body.insertRow();
     header(row,name,'row');
-    for (const value of values) showValue(row.insertCell(), name, value);
+    values.forEach((value, index) => showValue(row.insertCell(), name, value, entries[index][0]));
   }
 }
 const refreshState = new Map();
@@ -117,10 +127,12 @@ async function refreshSavedListings() {
     } catch {
       refreshState.set(key, 'Detay okunamadı. İlanı açarak güncelle.');
     }
-    await render();
   }
+  await render();
 }
 
 differences.onchange = render;
-chrome.storage.onChanged.addListener(render);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && Object.keys(changes).some(key => key.startsWith('vehicle:'))) render();
+});
 render().then(refreshSavedListings);

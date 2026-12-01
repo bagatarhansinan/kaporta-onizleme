@@ -74,6 +74,8 @@ async function initVehicleComparison() {
       }
     }
   }
+  if (heading) return;
+
   function scan(root) {
     const selector = 'a.classifiedTitle, .searchResultsTitleValue a[href]';
     if (root.matches?.(selector)) place(root,new URL(root.href),false);
@@ -81,6 +83,11 @@ async function initVehicleComparison() {
   }
   scan(document);
   new MutationObserver(records => {
+    if (records.some(record => record.removedNodes.length)) {
+      for (const [key, button] of buttons) {
+        if (!button.isConnected) buttons.delete(key);
+      }
+    }
     for (const record of records) for (const node of record.addedNodes) if (node.nodeType === 1) scan(node);
   }).observe(document.body,{childList:true,subtree:true});
 }

@@ -66,7 +66,9 @@
           signal: AbortSignal.any([request.controller.signal, AbortSignal.timeout(7000)])
         });
         if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) throw new Error();
-        data = readDetails(new DOMParser().parseFromString(await response.text(), 'text/html'));
+        const html = await response.text();
+        if (active !== request) return;
+        data = readDetails(new DOMParser().parseFromString(html, 'text/html'));
         if (data.parts.size || data.damage) {
           if (cache.size >= 40) cache.delete(cache.keys().next().value);
           cache.set(request.url, data);

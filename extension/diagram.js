@@ -49,29 +49,46 @@ const vehicleDiagram = (() => {
     const neutral = ctx.getImageData(0, 0, base.width, base.height);
     const pixels = neutral.data;
     const visited = new Uint8Array(base.width * base.height);
+    let regionId = 0;
     // Follow contiguous panel paint so wheels, glass and panel seams stay intact.
     const masks = regions.map(([x,y]) => {
       const seed = y * base.width + x;
       const stack = [seed];
+      regionId++;
       const path = new Path2D();
       while (stack.length) {
         const i = stack.pop();
         if (visited[i]) continue;
-        const diff = Math.max(...[0,1,2].map(c => Math.abs(pixels[4*i+c] - pixels[4*seed+c])));
+        const diff = Math.max(
+          Math.abs(pixels[4*i] - pixels[4*seed]),
+          Math.abs(pixels[4*i+1] - pixels[4*seed+1]),
+          Math.abs(pixels[4*i+2] - pixels[4*seed+2])
+        );
         if (diff > 6) continue;
-        visited[i] = 1;
+        visited[i] = regionId;
         const px = i % base.width, py = Math.floor(i / base.width);
-        path.rect(px, py, 1, 1);
         if (px > 0) stack.push(i-1);
         if (px+1 < base.width) stack.push(i+1);
         if (py > 0) stack.push(i-base.width);
         if (py+1 < base.height) stack.push(i+base.width);
       }
+      for (let y = 0; y < base.height; y++) {
+        const offset = y * base.width;
+        for (let x = 0; x < base.width;) {
+          if (visited[offset + x] !== regionId) {
+            x++;
+            continue;
+          }
+          const start = x++;
+          while (x < base.width && visited[offset + x] === regionId) x++;
+          path.rect(start, y, x - start, 1);
+        }
+      }
       return path;
     });
     // Remove the sample paint even on antialiased edges outside the solid masks.
     for (let i = 4 * 50 * base.width; i < pixels.length; i += 4) {
-      const [r, g, b] = pixels.subarray(i, i + 3);
+      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
       if (b <= r && r - g <= 5) continue; // neutral pixels and cream background
       const gray = Math.round((r + g + b) / 3);
       const edge = Math.max(204, Math.min(251, gray));

@@ -3,12 +3,14 @@
   const heading = document.querySelector('.classifiedDetailTitle h1, .classifiedDetailTitle');
   if (!heading) return;
 
+  let listingFields = {};
   function field(name) {
+    if (listingFields[name]) return listingFields[name];
     const rows = document.querySelectorAll('.classifiedInfoList li, .classifiedInfoList tr');
     for (const row of rows) {
       const label = row.querySelector('strong, th');
       if (label?.textContent.replace(/:/g, '').trim() !== name) continue;
-      return row.querySelector('td')?.textContent.trim() ||
+      return (label.matches('th') ? row.querySelector('td')?.textContent.trim() : '') ||
         row.textContent.slice(row.textContent.indexOf(label.textContent) + label.textContent.length)
           .replace(/^\s*:/, '').trim();
     }
@@ -115,18 +117,19 @@
     aiPanel.replaceChildren();
     addLine('h3', 'Gemini araç incelemesi');
     const loadingLine = addLine('p', 'İlan bilgileri değerlendiriliyor…');
-    const facts = ['Marka', 'Seri', 'Model', 'Yıl', 'KM', 'Motor Hacmi', 'Yakıt Tipi', 'Vites', 'Ağır Hasar Kayıtlı']
-      .map(key => [key, field(key)]).filter(([, value]) => value)
-      .map(([key, value]) => key + ': ' + value);
-    const damage = document.querySelector('.car-damage-info-list')?.innerText.trim();
-    if (damage) facts.push('Kaporta beyanı: ' + damage.slice(0, 1500));
-    const descriptionNode = document.querySelector('#classifiedDescription') ||
-      document.querySelector('.classifiedDescription, [itemprop="description"]:not(meta)');
-    const description = (descriptionNode?.innerText || descriptionNode?.textContent || '')
-      .replace(/\s+/g, ' ').trim()
-      .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[e-posta]')
-      .replace(/(?:\+?90[\s.-]*)?0?\(?5\d{2}\)?[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}\b/g, '[telefon]');
     try {
+      listingFields = comparisonFields.collect(document, null, { includeDiagram: false });
+      const facts = ['Marka', 'Seri', 'Model', 'Yıl', 'KM', 'Motor Hacmi', 'Yakıt Tipi', 'Vites', 'Ağır Hasar Kayıtlı']
+        .map(key => [key, field(key)]).filter(([, value]) => value)
+        .map(([key, value]) => key + ': ' + value);
+      const damage = document.querySelector('.car-damage-info-list')?.innerText.trim();
+      if (damage) facts.push('Kaporta beyanı: ' + damage.slice(0, 1500));
+      const descriptionNode = document.querySelector('#classifiedDescription') ||
+        document.querySelector('.classifiedDescription, [itemprop="description"]:not(meta)');
+      const description = (descriptionNode?.innerText || descriptionNode?.textContent || '')
+        .replace(/\s+/g, ' ').trim()
+        .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[e-posta]')
+        .replace(/(?:\+?90[\s.-]*)?0?\(?5\d{2}\)?[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}\b/g, '[telefon]');
       facts.unshift('İlan başlığı: ' + (heading.querySelector('h1') || heading).textContent.trim());
       const summaryInput = facts.join('\n').slice(0, 3500) + '\nSatıcı açıklaması: ' +
         (description.slice(0, 4000) || 'Okunamadı.') +
@@ -219,6 +222,7 @@
       status.textContent = '';
       return;
     }
+    listingFields = comparisonFields.collect(document, null, { includeDiagram: false });
     const category = categoryVehicle();
     const brand = field('Marka') || category.brand;
     const model = [field('Seri'), field('Model') || category.model].filter(Boolean).join(' ');
@@ -229,9 +233,9 @@
     try {
       rowYear = JSON.parse(localStorage.getItem('kp-recent-years') || '{}')[location.pathname];
     } catch { /* The title and detail fields remain available. */ }
-    const year = yearField.match(/\b(?:19|20)\d{2}\b/)?.[0] ||
+    const year = yearInput.value.trim() || yearField.match(/\b(?:19|20)\d{2}\b/)?.[0] ||
       (/^(19|20)\d{2}$/.test(rowYear || '') ? rowYear : '') ||
-      (years.length === 1 ? years[0] : yearInput.value.trim());
+      (years.length === 1 ? years[0] : '');
     if (!/^(19|20)\d{2}$/.test(year)) {
       yearInput.hidden = false;
       yearInput.focus();
@@ -274,7 +278,8 @@
         status.textContent = result.caption;
         return;
       }
-      status.textContent = 'Bu araç için yakın yıllarda eşleşen inceleme bulunamadı.';
+      yearInput.hidden = false;
+      status.textContent = 'Eşleşen inceleme bulunamadı. Model yılını değiştirip tekrar deneyebilirsin.';
     } catch {
       status.textContent = 'İnceleme arşivi şu anda açılamadı.';
     } finally {

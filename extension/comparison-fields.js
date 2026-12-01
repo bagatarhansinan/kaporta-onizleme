@@ -21,12 +21,15 @@ const comparisonFields = (() => {
     .replace(/ı/g, 'i').replace(/[^a-z0-9]/g, '');
   const names = Object.keys(aliases);
   const lookup = new Map(names.flatMap(name => [name, ...aliases[name]].map(alias => [normalize(alias), name])));
-  function collect(doc, row) {
+  function collect(doc, row, { includeDiagram = true } = {}) {
     const fields = {};
     function add(label, text) {
       const name = lookup.get(normalize(label));
       const value = text?.replace(/\s+/g, ' ').replace(/^\s*:\s*/, '').trim();
-      if (name && value && value !== '-') fields[name] = value;
+      if (!name || !value || /^(?:[-–—]|belirtilmemiş|bilgi yok)$/i.test(value)) return;
+      if (name === 'Yıl' && !/^(?:19|20)\d{2}$/.test(value)) return;
+      if (name === 'KM' && !/^\d[\d., ]*(?:km)?$/i.test(value)) return;
+      fields[name] = value;
     }
     if (row) {
       let index = 0;
@@ -84,6 +87,7 @@ const comparisonFields = (() => {
     }
     const price = doc.querySelector('.classifiedInfo h3, .classified-price-wrapper')?.textContent.match(/[\d.]+(?:,\d+)?\s*TL/i);
     if (price) fields.Fiyat = price[0];
+    if (!includeDiagram) return fields;
     const parts = vehicleDiagram.readDetails(doc).parts;
     if (parts.size) fields.Kaporta = [...parts].map(([part,status]) => part + ' · ' + status[1]).join('\n');
     return fields;

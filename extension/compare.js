@@ -102,10 +102,18 @@ async function refreshSavedListings() {
       }
       const latest = (await chrome.storage.local.get(key))[key];
       if (latest && fields && Object.keys(fields).length) {
-        await chrome.storage.local.set({ [key]: { ...latest, fields: { ...latest.fields, ...fields } } });
+        const merged = { ...latest.fields, ...fields };
+        if (Object.keys(fields).some(name => latest.fields[name] !== fields[name])) {
+          await chrome.storage.local.set({ [key]: { ...latest, fields: merged } });
+        }
+        if (!comparisonFields.hasDetails(merged)) {
+          refreshState.set(key, 'Bazı bilgiler eksik.');
+        } else {
+          refreshState.delete(key);
+        }
+      } else {
+        throw new Error();
       }
-      if (!fields?.Vites || !fields?.['Yakıt Tipi']) throw new Error();
-      refreshState.delete(key);
     } catch {
       refreshState.set(key, 'Detay okunamadı. İlanı açarak güncelle.');
     }

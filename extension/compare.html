@@ -7,7 +7,11 @@
 </head>
 <body><main>
   <header><div><h1>Araç karşılaştırması</h1><p id="summary" role="status"></p></div>
-    <label><input type="checkbox" id="diff"> Yalnızca farkları göster</label></header>
+    <div class="header-actions">
+      <button type="button" id="ai-compare" class="ai-compare-btn" disabled aria-controls="ai-result" aria-expanded="false">Yapay zekâ ile karşılaştır (1–10 puan)</button>
+      <label><input type="checkbox" id="diff"> Yalnızca farkları göster</label>
+    </div></header>
+  <section id="ai-result" class="kp-ai ai-compare-panel" hidden aria-live="polite"></section>
   <div class="scroll"><table id="cars" aria-label="Seçili araçlar"></table></div>
 </main><script src="diagram.js"></script><script src="comparison-fields.js"></script><script src="compare.js"></script></body>
 </html>

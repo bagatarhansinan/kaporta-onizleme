@@ -1,6 +1,11 @@
 const table = document.querySelector('#cars');
 const differences = document.querySelector('#diff');
+const aiButton = document.querySelector('#ai-compare');
+const aiPanel = document.querySelector('#ai-result');
 const diagrams = new Map();
+let latestEntries = [];
+let lastCompareFacts = '';
+let compareCompleted = false;
 function showValue(cell, name, value, key) {
   if (!value) {
     cell.className = 'missing';
@@ -42,6 +47,7 @@ function showValue(cell, name, value, key) {
 }
 async function render() {
   const entries = Object.entries(await chrome.storage.local.get(null)).filter(([key])=>key.startsWith('vehicle:'));
+  latestEntries = entries;
   for (const key of diagrams.keys()) {
     if (!entries.some(([id]) => id === key)) diagrams.delete(key);
   }
@@ -49,6 +55,7 @@ async function render() {
   document.querySelector('#summary').textContent = entries.length ? entries.length + ' araç seçildi.' :
     'Araç eklemek için ilan başlığının yanındaki + Karşılaştır düğmesini kullan.';
   differences.disabled = entries.length < 2;
+  if (aiButton) aiButton.disabled = entries.length < 2;
   if (!entries.length) return;
   const head = table.createTHead().insertRow();
   function header(row, text, scope) {
@@ -130,6 +137,83 @@ async function refreshSavedListings() {
   }
   await render();
 }
+
+function buildCompareFacts(entries) {
+  return entries.map(([, car], index) => {
+    const lines = [`--- İLAN ${index + 1}: ${car.title} ---`];
+    for (const name of comparisonFields.names) {
+      const value = car.fields?.[name];
+      if (!value) continue;
+      lines.push(`${name}: ${String(value).replace(/\s*\n\s*/g, ', ')}`);
+    }
+    return lines.join('\n');
+  }).join('\n\n').slice(0, 15500);
+}
+
+function addAiLine(tag, value) {
+  const line = document.createElement(tag);
+  const scoreMatch = tag === 'h4' && value.match(/(\b(?:10|[1-9](?:[.,]\d)?)\s*\/\s*10\b)/);
+  if (scoreMatch) {
+    const idx = scoreMatch.index;
+    line.append(document.createTextNode(value.slice(0, idx)));
+    const badge = document.createElement('span');
+    badge.className = 'kp-score-badge';
+    badge.textContent = scoreMatch[1].replace(/\s+/g, '');
+    line.append(badge, document.createTextNode(value.slice(idx + scoreMatch[1].length)));
+  } else {
+    line.textContent = value;
+  }
+  aiPanel.append(line);
+  return line;
+}
+
+function displayComparison(text) {
+  const lines = text.replace(/\*\*([^*\n]{1,100}:?)\*\*/g, '\n#$1\n')
+    .replace(/\s+\*\s+/g, '\n• ').split(/\r?\n/);
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    const heading = /^#/.test(line);
+    addAiLine(heading ? 'h4' : 'p', line.replace(/^#+\s*/, '').replace(/\*\*/g, '')
+      .replace(/^[-*]\s+/, '• '));
+  }
+}
+
+aiButton?.addEventListener('click', async () => {
+  if (latestEntries.length < 2) return;
+  const facts = buildCompareFacts(latestEntries);
+  const changed = facts !== lastCompareFacts;
+  if (!aiPanel.hidden && compareCompleted && !changed) {
+    aiPanel.hidden = true;
+    aiButton.setAttribute('aria-expanded', 'false');
+    aiButton.textContent = 'Yapay zekâ ile karşılaştır (1–10 puan)';
+    return;
+  }
+  aiPanel.hidden = false;
+  aiButton.setAttribute('aria-expanded', 'true');
+  aiButton.textContent = 'Karşılaştırmayı kapat';
+  if (compareCompleted && !changed) return;
+
+  aiButton.disabled = true;
+  aiPanel.replaceChildren();
+  addAiLine('h3', 'Gemini ilan karşılaştırması');
+  const loadingLine = addAiLine('p', 'Seçili ilanlar 1–10 arasında puanlanıyor ve kıyaslanıyor…');
+  try {
+    const result = await chrome.runtime.sendMessage({ type: 'gemini-compare', facts });
+    loadingLine.remove();
+    if (!result?.review) throw new Error(result?.error || 'Karşılaştırma servisine ulaşılamadı.');
+    displayComparison(result.review);
+    if (Number.isInteger(result.remaining)) addAiLine('footer', 'Kalan günlük hak: ' + result.remaining);
+    lastCompareFacts = facts;
+    compareCompleted = true;
+  } catch (error) {
+    aiPanel.replaceChildren();
+    addAiLine('h3', 'Gemini ilan karşılaştırması');
+    addAiLine('p', error.message);
+  } finally {
+    aiButton.disabled = latestEntries.length < 2;
+  }
+});
 
 differences.onchange = render;
 chrome.storage.onChanged.addListener((changes, area) => {

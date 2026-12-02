@@ -3,9 +3,16 @@ let cachedRates;
 let cachedRatesAt = 0;
 const RATES_TTL_MS = 6 * 60 * 60 * 1000;
 const SAHIBINDEN_DETAIL_RE = /^https:\/\/(?:www\.)?sahibinden\.com\/ilan\/vasita-/;
+const SAHIBINDEN_ORIGIN_RE = /^https:\/\/(?:www\.)?sahibinden\.com\//;
 
 function isTrustedListingSender(sender) {
   return sender?.frameId === 0 && SAHIBINDEN_DETAIL_RE.test(sender.url || '');
+}
+
+function isComparePageSender(sender) {
+  return sender?.id === chrome.runtime.id &&
+    typeof sender.url === 'string' &&
+    sender.url.startsWith(chrome.runtime.getURL('compare.html'));
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -26,6 +33,27 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     }
     reply(data || { error: 'İnceleme servisinden geçersiz yanıt alındı.' });
   }).catch(() => reply({ error: 'İnceleme servisine ulaşılamadı.' }));
+  return true;
+});
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg?.type !== 'gemini-compare' || !isComparePageSender(sender) ||
+      typeof msg.facts !== 'string' || msg.facts.length > 16000) return;
+  fetch('https://arac-api.bagatarhan.com.tr/compare', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ facts: msg.facts }),
+    signal: AbortSignal.timeout(35000)
+  }).then(async r => {
+    const data = await r.json().catch(() => null);
+    if (!r.ok) {
+      return reply({
+        error: data?.error || `Karşılaştırma servisi hata verdi (HTTP ${r.status}).`,
+        remaining: data?.remaining
+      });
+    }
+    reply(data || { error: 'Karşılaştırma servisinden geçersiz yanıt alındı.' });
+  }).catch(() => reply({ error: 'Karşılaştırma servisine ulaşılamadı.' }));
   return true;
 });
 

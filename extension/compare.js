@@ -199,9 +199,17 @@ aiButton?.addEventListener('click', async () => {
   addAiLine('h3', 'Gemini ilan karşılaştırması');
   const loadingLine = addAiLine('p', 'Seçili ilanlar 1–10 arasında puanlanıyor ve kıyaslanıyor…');
   try {
-    const result = await chrome.runtime.sendMessage({ type: 'gemini-compare', facts });
+    const response = await fetch('https://arac-api.bagatarhan.com.tr/compare', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ facts }),
+      signal: AbortSignal.timeout(35000)
+    });
+    const result = await response.json().catch(() => null);
     loadingLine.remove();
-    if (!result?.review) throw new Error(result?.error || 'Karşılaştırma servisine ulaşılamadı.');
+    if (!response.ok || !result?.review) {
+      throw new Error(result?.error || `Karşılaştırma servisi hata verdi (HTTP ${response.status}).`);
+    }
     displayComparison(result.review);
     if (Number.isInteger(result.remaining)) addAiLine('footer', 'Kalan günlük hak: ' + result.remaining);
     lastCompareFacts = facts;
@@ -209,7 +217,7 @@ aiButton?.addEventListener('click', async () => {
   } catch (error) {
     aiPanel.replaceChildren();
     addAiLine('h3', 'Gemini ilan karşılaştırması');
-    addAiLine('p', error.message);
+    addAiLine('p', error?.name === 'TimeoutError' ? 'Karşılaştırma isteği zaman aşımına uğradı.' : (error?.message || 'Karşılaştırma servisine ulaşılamadı.'));
   } finally {
     aiButton.disabled = latestEntries.length < 2;
   }

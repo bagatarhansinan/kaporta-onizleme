@@ -1,7 +1,18 @@
 const controls = [...document.querySelectorAll('input[type="checkbox"]')];
 const status = document.querySelector('#settings-status');
+const compareLink = document.querySelector('a[href="compare.html"]');
+
+async function updateCompareCount() {
+  if (!compareLink) return;
+  const all = await chrome.storage.local.get(null);
+  const count = Object.keys(all).filter(key => key.startsWith('vehicle:')).length;
+  compareLink.textContent = count
+    ? `Seçilen araçları karşılaştır (${count}) ↗`
+    : 'Seçilen araçları karşılaştır ↗';
+}
 
 async function initialize() {
+  await updateCompareCount();
   const values = await chrome.storage.local.get(controls.map(input => input.id));
   for (const input of controls) {
     input.checked = values[input.id] !== false;

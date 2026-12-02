@@ -2,16 +2,41 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Araç karşılaştırması</title>
+  <title>Araç karşılaştırması · Kaporta Önizleme</title>
   <link rel="stylesheet" href="preview.css"><link rel="stylesheet" href="compare.css">
 </head>
 <body><main>
-  <header><div><h1>Araç karşılaştırması</h1><p id="summary" role="status"></p></div>
+  <header class="page-head">
+    <div class="title-block">
+      <h1>Araç karşılaştırması</h1>
+      <p id="summary" role="status"></p>
+    </div>
     <div class="header-actions">
-      <button type="button" id="ai-compare" class="ai-compare-btn" disabled aria-controls="ai-result" aria-expanded="false">Yapay zekâ ile karşılaştır (1–10 puan)</button>
-      <label><input type="checkbox" id="diff"> Yalnızca farkları göster</label>
-    </div></header>
-  <section id="ai-result" class="kp-ai ai-compare-panel" hidden aria-live="polite"></section>
-  <div class="scroll"><table id="cars" aria-label="Seçili araçlar"></table></div>
-</main><script src="diagram.js"></script><script src="comparison-fields.js"></script><script src="compare.js"></script></body>
+      <button type="button" id="ai-compare" class="btn-primary" disabled aria-controls="ai-result" aria-expanded="false">Yapay zekâ ile karşılaştır (1–10 puan)</button>
+      <label class="control-pill">
+        <span>Sırala:</span>
+        <select id="sort" aria-label="Araçları sırala" disabled>
+          <option value="added">Eklenme sırası</option>
+          <option value="price">Fiyat (en düşük)</option>
+          <option value="km">KM (en düşük)</option>
+          <option value="year">Yıl (en yeni)</option>
+        </select>
+      </label>
+      <label class="control-pill"><input type="checkbox" id="diff" disabled> Yalnızca farklar</label>
+      <button type="button" id="clear-all" class="btn-ghost" disabled>Listeyi temizle</button>
+    </div>
+  </header>
+
+  <section id="ai-result" class="ai-compare-panel" hidden aria-live="polite"></section>
+
+  <section id="empty-state" class="empty-state" hidden>
+    <h2>Henüz karşılaştırma listende araç yok</h2>
+    <p>Sahibinden.com arama sonuçlarında veya ilan detayında ilan başlığının yanındaki <strong>+ Karşılaştır</strong> düğmesine tıklayarak araçları buraya ekleyebilirsin.</p>
+    <p class="empty-hint">En az 2 araç eklediğinde tablo en iyi değerleri otomatik vurgular ve yapay zekâ 1–10 arası puanlayarak karşılaştırır.</p>
+  </section>
+
+  <div class="scroll" id="table-wrap"><table id="cars" aria-label="Seçili araçlar"></table></div>
+</main>
+<script src="diagram.js"></script><script src="comparison-fields.js"></script><script src="compare.js"></script>
+</body>
 </html>

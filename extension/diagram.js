@@ -195,5 +195,5 @@ const vehicleDiagram = (() => {
     });
     return diagram;
   }
-  return { readDetails, createLegend, createCanvas, statuses };
+  return { readDetails, createLegend, createCanvas, statuses, partCount: parts.length };
 })();

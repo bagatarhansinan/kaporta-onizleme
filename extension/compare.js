@@ -11,16 +11,17 @@ const refreshState = new Map();
 let latestEntries = [];
 let scoresByKey = new Map();
 let comparisonPending = false;
-let lastCompareFacts = '';
-let compareCompleted = false;
+let lastComparisonKey = '';
+const COMPARE_LABEL = 'Yapay zekâ ile karşılaştır (1–10 puan)';
 
 const SESSION_KEY = 'kp-last-ai-compare';
 
-function parseNumber(text) {
+function parseNumber(text, minimum = 1) {
   if (!text) return NaN;
   const cleaned = String(text).replace(/[^\d.,]/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.');
+  if (!/^\d+(?:\.\d+)?$/.test(cleaned)) return NaN;
   const num = Number(cleaned);
-  return Number.isFinite(num) && num > 0 ? num : NaN;
+  return cleaned && Number.isFinite(num) && num >= minimum ? num : NaN;
 }
 
 function parseHp(text) {
@@ -37,7 +38,7 @@ function sortEntries(entries, mode) {
       return (Number.isFinite(pa) ? pa : Infinity) - (Number.isFinite(pb) ? pb : Infinity);
     }
     if (mode === 'km') {
-      const ka = parseNumber(a.fields?.KM), kb = parseNumber(b.fields?.KM);
+      const ka = parseNumber(a.fields?.KM, 0), kb = parseNumber(b.fields?.KM, 0);
       return (Number.isFinite(ka) ? ka : Infinity) - (Number.isFinite(kb) ? kb : Infinity);
     }
     if (mode === 'year') {
@@ -61,7 +62,7 @@ function computeBestIndices(entries) {
   };
 
   pick('Fiyat', parseNumber, 'min');
-  pick('KM', parseNumber, 'min');
+  pick('KM', value => parseNumber(value, 0), 'min');
   pick('Yıl', v => Number(v) || NaN, 'max');
   pick('Motor Gücü', parseHp, 'max');
   return best;
@@ -81,7 +82,8 @@ function createKaportaSummary(parts) {
     wrap.append(s);
   };
   if (!counts.replaced && !counts.painted && !counts.local) {
-    addPill('Hatasız / Boyasız', 'good');
+    if (counts.original === vehicleDiagram.partCount) addPill('Tüm parçalar orijinal olarak beyan edilmiş', 'good');
+    else addPill('Kaporta bilgisi kısmi', 'warn');
   } else {
     if (counts.replaced) addPill(`${counts.replaced} Değişen`, 'risk');
     if (counts.painted) addPill(`${counts.painted} Boyalı`, 'warn');
@@ -152,7 +154,9 @@ async function render() {
     .filter(([key]) => key.startsWith('vehicle:'));
   const entries = sortEntries(rawEntries, sortSelect?.value || 'added');
   latestEntries = rawEntries;
-  const showScores = !aiPanel.hidden && lastCompareFacts === buildCompareFacts(rawEntries);
+  const currentKey = comparisonKey(rawEntries);
+  if (lastComparisonKey && lastComparisonKey !== currentKey) hideComparison();
+  const showScores = !aiPanel.hidden && lastComparisonKey === currentKey;
 
   for (const key of diagrams.keys()) {
     if (!entries.some(([id]) => id === key)) diagrams.delete(key);
@@ -172,9 +176,7 @@ async function render() {
   tableWrap.hidden = count === 0;
 
   if (!count) {
-    aiPanel.hidden = true;
-    aiButton.setAttribute('aria-expanded', 'false');
-    aiButton.textContent = 'Yapay zekâ ile karşılaştır (1–10 puan)';
+    hideComparison();
     return;
   }
 
@@ -291,7 +293,17 @@ function buildCompareFacts(entries) {
       lines.push(`${name}: ${String(value).replace(/\s*\n\s*/g, ', ')}`);
     }
     return lines.join('\n');
-  }).join('\n\n').slice(0, 15500);
+  }).join('\n\n');
+}
+
+function comparisonKey(entries, facts = buildCompareFacts(entries)) {
+  return JSON.stringify([entries.map(([key]) => key), facts]);
+}
+
+function hideComparison() {
+  aiPanel.hidden = true;
+  aiButton.setAttribute('aria-expanded', 'false');
+  aiButton.textContent = COMPARE_LABEL;
 }
 
 function scoreClass(num) {
@@ -339,25 +351,31 @@ function createScoreDetails(score) {
   return details;
 }
 
-function renderComparisonResult(reviewText, remaining, entries, facts) {
-  scoresByKey = parseListingScores(reviewText, entries);
-  if (!scoresByKey.size) throw new Error('İlan puanları okunamadı. Tekrar deneyebilirsin.');
-  lastCompareFacts = facts;
-  compareCompleted = true;
-  aiPanel.textContent = Number.isInteger(remaining) ? 'Kalan günlük hak: ' + remaining : '';
+function renderComparisonResult(reviewText, remaining, entries, key) {
+  if (key !== comparisonKey(latestEntries)) {
+    hideComparison();
+    return;
+  }
+  const scores = parseListingScores(reviewText, entries);
+  if (!scores.size) throw new Error('İlan puanları okunamadı. Tekrar deneyebilirsin.');
+  scoresByKey = scores;
+  lastComparisonKey = key;
+  const messages = [];
+  if (scores.size < entries.length) messages.push('Bazı ilanlar için puan alınamadı.');
+  if (Number.isInteger(remaining)) messages.push('Kalan günlük hak: ' + remaining);
+  aiPanel.textContent = messages.join(' ');
   return render();
 }
 
 aiButton.addEventListener('click', async () => {
-  if (latestEntries.length < 2) return;
+  if (comparisonPending || latestEntries.length < 2) return;
   const entries = latestEntries;
   const facts = buildCompareFacts(entries);
-  const changed = facts !== lastCompareFacts;
+  const key = comparisonKey(entries, facts);
+  const changed = key !== lastComparisonKey;
 
-  if (!aiPanel.hidden && compareCompleted && !changed) {
-    aiPanel.hidden = true;
-    aiButton.setAttribute('aria-expanded', 'false');
-    aiButton.textContent = 'Yapay zekâ ile karşılaştır (1–10 puan)';
+  if (!aiPanel.hidden && !changed) {
+    hideComparison();
     await render();
     return;
   }
@@ -365,16 +383,23 @@ aiButton.addEventListener('click', async () => {
   aiPanel.hidden = false;
   aiButton.setAttribute('aria-expanded', 'true');
   aiButton.textContent = 'Karşılaştırmayı kapat';
-  if (compareCompleted && !changed) {
+  if (!changed) {
     await render();
+    return;
+  }
+
+  lastComparisonKey = '';
+  if (facts.length > 15500) {
+    aiPanel.textContent = 'Karşılaştırma çok uzun. İlan sayısını azaltıp tekrar dene.';
+    aiButton.textContent = COMPARE_LABEL;
     return;
   }
 
   // Check session cache first to avoid burning daily quota on refresh
   try {
     const cached = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
-    if (cached && cached.facts === facts && cached.review) {
-      await renderComparisonResult(cached.review, cached.remaining, entries, facts);
+    if (cached && cached.key === key && cached.review) {
+      await renderComparisonResult(cached.review, cached.remaining, entries, key);
       return;
     }
   } catch { /* Ignore storage errors. */ }
@@ -402,13 +427,18 @@ aiButton.addEventListener('click', async () => {
     if (!response.ok || !result?.review) {
       throw new Error(result?.error || `Karşılaştırma servisi hata verdi (HTTP ${response.status}).`);
     }
-    await renderComparisonResult(result.review, result.remaining, entries, facts);
+    await renderComparisonResult(result.review, result.remaining, entries, key);
     try {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-        facts, review: result.review, remaining: result.remaining
+        key, review: result.review, remaining: result.remaining
       }));
     } catch { /* Ignore storage errors. */ }
   } catch (error) {
+    if (key !== comparisonKey(latestEntries)) {
+      hideComparison();
+      return;
+    }
+    aiButton.textContent = COMPARE_LABEL;
     aiPanel.replaceChildren();
     aiPanel.append(head);
     const errP = document.createElement('p');

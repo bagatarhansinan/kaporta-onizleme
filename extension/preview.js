@@ -48,7 +48,11 @@
   }
 
   async function show(request) {
-    if (active !== request || !request.link.isConnected) return;
+    if (active !== request) return;
+    if (!request.link.isConnected || !chrome.runtime?.id || kaportaSettings.disabled('preview')) {
+      close();
+      return;
+    }
     panel = document.createElement('div');
     panel.className = 'kp-preview';
     panel.id = 'kaporta-onizleme-panel';
@@ -82,11 +86,14 @@
   }
 
   function enter(event) {
-    if (kaportaSettings.disabled('preview')) return;
+    if (!chrome.runtime?.id || kaportaSettings.disabled('preview')) {
+      close();
+      return;
+    }
     const link = event.target.closest?.(titleSelector);
     if (!link || active?.link === link) return;
-    const url = new URL(link.href, location.href);
-    if (url.origin !== location.origin ||
+    const url = URL.parse(link.href, location.href);
+    if (!url || url.origin !== location.origin ||
         !/^\/ilan\/vasita-(otomobil|arazi-suv-pickup)-[^/]+\/detay\/?$/.test(url.pathname)) return;
     close();
     rememberYear(link, url.pathname);
@@ -134,5 +141,7 @@
   });
   window.addEventListener('scroll', close, { capture: true, passive: true });
   window.addEventListener('resize', close);
-  initVehicleComparison();
+  initVehicleComparison().catch(error => {
+    if (chrome.runtime?.id) console.warn('Karşılaştırma düğmeleri yüklenemedi.', error);
+  });
 })();

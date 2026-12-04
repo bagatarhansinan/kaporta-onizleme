@@ -56,7 +56,9 @@ async function initVehicleComparison() {
         }
         const fields = comparisonFields.collect(doc, row);
         await chrome.storage.local.set({[key]:{ title, href, fields }});
-      } catch { button.textContent = 'Tekrar dene'; }
+      } catch {
+        button.textContent = chrome.runtime?.id ? 'Tekrar dene' : 'Sayfayı yenile';
+      }
       finally { button.disabled = false; }
     };
   }
@@ -77,9 +79,13 @@ async function initVehicleComparison() {
   if (heading) return;
 
   function scan(root) {
-    const selector = 'a.classifiedTitle, .searchResultsTitleValue a[href]';
-    if (root.matches?.(selector)) place(root,new URL(root.href),false);
-    root.querySelectorAll?.(selector).forEach(a => place(a,new URL(a.href),false));
+    const selector = 'a.classifiedTitle[href], .searchResultsTitleValue a[href]';
+    const scanLink = link => {
+      const url = URL.parse(link.href, location.href);
+      if (url) place(link, url, false);
+    };
+    if (root.matches?.(selector)) scanLink(root);
+    root.querySelectorAll?.(selector).forEach(scanLink);
   }
   scan(document);
   new MutationObserver(records => {

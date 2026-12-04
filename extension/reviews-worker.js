@@ -15,7 +15,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ facts: msg.facts }),
-    signal: AbortSignal.timeout(35000)
+    signal: AbortSignal.timeout(29000)
   }).then(async r => {
     const data = await r.json().catch(() => null);
     if (!r.ok) {
@@ -25,7 +25,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       });
     }
     reply(data || { error: 'İnceleme servisinden geçersiz yanıt alındı.' });
-  }).catch(() => reply({ error: 'İnceleme servisine ulaşılamadı.' }));
+  }).catch(error => reply({
+    error: error?.name === 'TimeoutError'
+      ? 'Gemini zamanında yanıt vermedi. Biraz sonra tekrar dene.'
+      : 'İnceleme servisine ulaşılamadı.'
+  }));
   return true;
 });
 

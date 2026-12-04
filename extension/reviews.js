@@ -17,13 +17,21 @@
     return '';
   }
 
+  function decodeSegment(segment) {
+    try {
+      return decodeURIComponent(segment);
+    } catch {
+      return segment;
+    }
+  }
+
   function categoryVehicle() {
     const links = document.querySelectorAll('.category-path a[href], .breadcrumb a[href], #breadCrumb a[href], a[itemprop="item"][href]');
     let vehicle = {};
     let depth = 0;
     for (const link of links) {
-      const url = new URL(link.href, location.href);
-      if (url.origin !== location.origin) continue;
+      const url = URL.parse(link.href, location.href);
+      if (!url || url.origin !== location.origin) continue;
       const segments = url.pathname.split('/').filter(Boolean);
       const category = segments.findIndex(part => /^(otomobil|arazi-suv-pickup)$/.test(part));
       if (category < 0) continue;
@@ -31,9 +39,9 @@
       if (!path.length || path.length < depth) continue;
       depth = path.length;
       vehicle = {
-        brand: decodeURIComponent(path[0]).replace(/-/g, ' '),
+        brand: decodeSegment(path[0]).replace(/-/g, ' '),
         model: path.length >= 2 ? link.textContent.trim() ||
-          decodeURIComponent(path.at(-1)).replace(/-/g, ' ') : ''
+          decodeSegment(path.at(-1)).replace(/-/g, ' ') : ''
       };
     }
     return vehicle;
@@ -147,7 +155,9 @@
     } catch (error) {
       aiPanel.replaceChildren();
       addLine('h3', 'Gemini araç incelemesi');
-      addLine('p', error.message);
+      addLine('p', chrome.runtime?.id
+        ? (error?.message || 'İnceleme tamamlanamadı. Tekrar dene.')
+        : 'Uzantı yeniden yüklendi. Bu ilan sekmesini yenileyip tekrar dene.');
     } finally {
       aiButton.disabled = false;
     }
@@ -281,7 +291,9 @@
       yearInput.hidden = false;
       status.textContent = 'Eşleşen inceleme bulunamadı. Model yılını değiştirip tekrar deneyebilirsin.';
     } catch {
-      status.textContent = 'İnceleme arşivi şu anda açılamadı.';
+      status.textContent = chrome.runtime?.id
+        ? 'İnceleme arşivi şu anda açılamadı. Tekrar dene.'
+        : 'Uzantı yeniden yüklendi. Bu ilan sekmesini yenileyip tekrar dene.';
     } finally {
       button.disabled = false;
     }

@@ -301,3 +301,7 @@ thead tr > th:first-child { z-index: 3; background: #e2eaf1; }
   gap: 4px;
   margin-top: 8px;
 }
+
+.car-score { margin-top: 8px; font-weight: 400; }
+.car-score summary { display: list-item; width: max-content; cursor: pointer; }
+.car-score p { margin: 8px 0 0; overflow-wrap: anywhere; }

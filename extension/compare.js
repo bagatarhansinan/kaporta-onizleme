@@ -9,6 +9,8 @@ const aiPanel = document.querySelector('#ai-result');
 const diagrams = new Map();
 const refreshState = new Map();
 let latestEntries = [];
+let scoresByKey = new Map();
+let comparisonPending = false;
 let lastCompareFacts = '';
 let compareCompleted = false;
 
@@ -149,7 +151,8 @@ async function render() {
   const rawEntries = Object.entries(await chrome.storage.local.get(null))
     .filter(([key]) => key.startsWith('vehicle:'));
   const entries = sortEntries(rawEntries, sortSelect?.value || 'added');
-  latestEntries = entries;
+  latestEntries = rawEntries;
+  const showScores = !aiPanel.hidden && lastCompareFacts === buildCompareFacts(rawEntries);
 
   for (const key of diagrams.keys()) {
     if (!entries.some(([id]) => id === key)) diagrams.delete(key);
@@ -163,7 +166,7 @@ async function render() {
 
   differences.disabled = count < 2;
   sortSelect.disabled = count < 2;
-  aiButton.disabled = count < 2;
+  aiButton.disabled = comparisonPending || count < 2;
   clearAllBtn.disabled = count === 0;
   emptyState.hidden = count > 0;
   tableWrap.hidden = count === 0;
@@ -212,6 +215,8 @@ async function render() {
     remove.onclick = () => chrome.storage.local.remove(key);
     actions.append(remove);
     th.append(actions);
+    const score = showScores && scoresByKey.get(key);
+    if (score) th.append(createScoreDetails(score));
 
     if (refreshState.has(key)) {
       const status = document.createElement('small');
@@ -295,149 +300,86 @@ function scoreClass(num) {
   return 'score-low';
 }
 
-function renderComparisonResult(reviewText, remaining) {
-  aiPanel.replaceChildren();
-
-  const head = document.createElement('div');
-  head.className = 'ai-head';
-  const h3 = document.createElement('h3');
-  h3.textContent = 'Gemini ilan karşılaştırması';
-  head.append(h3);
-  if (Number.isInteger(remaining)) {
-    const quota = document.createElement('span');
-    quota.className = 'ai-quota';
-    quota.textContent = `Kalan günlük hak: ${remaining}`;
-    head.append(quota);
-  }
-  aiPanel.append(head);
-
-  const lines = reviewText
-    .replace(/\*\*([^*\n]{1,110}:?)\*\*/g, '\n#$1\n')
-    .replace(/\s+\*\s+/g, '\n• ')
-    .split(/\r?\n/)
-    .map(l => l.trim())
-    .filter(Boolean);
-
-  // Extract scores for visual scoreboard
-  const scores = [];
-  for (const raw of lines) {
-    if (!/^#/.test(raw)) continue;
-    const clean = raw.replace(/^#+\s*/, '').replace(/\*\*/g, '').trim();
-    const m = clean.match(/^(.*?)\s*[—–-]\s*(10|[1-9](?:[.,]\d)?)\s*\/\s*10\b/);
-    if (m) {
-      const scoreNum = Number(m[2].replace(',', '.'));
-      scores.push({ label: m[1].trim(), rawScore: m[2].replace(',', '.') + '/10', num: scoreNum });
-    }
-  }
-
-  if (scores.length >= 2) {
-    const maxScore = Math.max(...scores.map(s => s.num));
-    const board = document.createElement('div');
-    board.className = 'ai-scoreboard';
-    for (const item of scores) {
-      const card = document.createElement('div');
-      card.className = 'ai-score-card' + (item.num === maxScore ? ' winner' : '');
-      const top = document.createElement('div');
-      top.className = 'ai-score-top';
-      const name = document.createElement('span');
-      name.textContent = (item.num === maxScore ? '★ ' : '') + item.label;
-      const badge = document.createElement('span');
-      badge.className = 'kp-score-badge ' + scoreClass(item.num);
-      badge.textContent = item.rawScore;
-      top.append(name, badge);
-      const bar = document.createElement('div');
-      bar.className = 'ai-bar';
-      const fill = document.createElement('div');
-      fill.className = 'ai-bar-fill';
-      fill.style.width = `${Math.min(100, Math.max(0, item.num * 10))}%`;
-      bar.append(fill);
-      card.append(top, bar);
-      board.append(card);
-    }
-    aiPanel.append(board);
-  }
-
-  const body = document.createElement('div');
-  body.className = 'ai-body';
-  let currentContainer = body;
-  let inVerdict = false;
-
-  for (const raw of lines) {
-    const isHeading = /^#/.test(raw);
-    const clean = raw.replace(/^#+\s*/, '').replace(/\*\*/g, '').replace(/^[-*]\s+/, '• ').trim();
-    if (!clean) continue;
-
-    if (isHeading) {
-      if (/genel öneri|özet|kazanan/i.test(clean)) {
-        const box = document.createElement('div');
-        box.className = 'ai-verdict';
-        const h4 = document.createElement('h4');
-        h4.textContent = clean.replace(/:$/, '');
-        box.append(h4);
-        body.append(box);
-        currentContainer = box;
-        inVerdict = true;
-        continue;
+function parseListingScores(reviewText, entries) {
+  const scores = new Map();
+  let score;
+  for (const raw of reviewText.split(/\r?\n/)) {
+    const line = raw.replace(/\*\*/g, '').replace(/^\s*(?:#+|[-*])\s*/, '').trim();
+    if (!line) continue;
+    const heading = /^İlan\s+(\d+)\s*[:—–-]\s*(10|[1-9](?:[.,]\d)?)\s*\/\s*10\b(.*)$/iu.exec(line);
+    if (heading) {
+      const entry = entries[Number(heading[1]) - 1];
+      score = entry && { value: heading[2], reasons: [] };
+      if (score) {
+        scores.set(entry[0], score);
+        const reason = heading[3].replace(/^\s*[:—–-]\s*/, '').trim();
+        if (reason) score.reasons.push(reason);
       }
-      inVerdict = false;
-      currentContainer = body;
-      const h4 = document.createElement('h4');
-      const scoreMatch = clean.match(/(\b(?:10|[1-9](?:[.,]\d)?)\s*\/\s*10\b)/);
-      if (scoreMatch) {
-        const idx = scoreMatch.index;
-        const num = Number(scoreMatch[1].split('/')[0].replace(',', '.'));
-        h4.append(document.createTextNode(clean.slice(0, idx).replace(/[—–-]\s*$/, '').trim()));
-        const badge = document.createElement('span');
-        badge.className = 'kp-score-badge ' + scoreClass(num);
-        badge.textContent = scoreMatch[1].replace(/\s+/g, '');
-        h4.append(badge);
-        const tail = clean.slice(idx + scoreMatch[1].length).trim();
-        if (tail) h4.append(document.createTextNode(' ' + tail));
-      } else {
-        h4.textContent = clean.replace(/:$/, '');
-      }
-      currentContainer.append(h4);
-    } else {
-      const p = document.createElement('p');
-      p.textContent = clean;
-      if (!inVerdict) {
-        if (/puan kazandıran|artıları/i.test(clean)) p.className = 'ai-pro';
-        else if (/puan kıran|eksileri/i.test(clean)) p.className = 'ai-con';
-      }
-      currentContainer.append(p);
+      continue;
     }
+    if (/^(?:genel öneri|genel değerlendirme|sonuç|özet|kazanan)\b/iu.test(line)) score = null;
+    if (score) score.reasons.push(line);
   }
-  aiPanel.append(body);
+  return scores;
+}
+
+function createScoreDetails(score) {
+  const details = document.createElement('details');
+  details.className = 'car-score';
+  const summary = document.createElement('summary');
+  summary.className = 'kp-score-badge ' + scoreClass(Number(score.value.replace(',', '.')));
+  summary.textContent = score.value + '/10';
+  summary.title = 'Puanın gerekçesini göster';
+  details.append(summary);
+  for (const reason of score.reasons.length ? score.reasons : ['Bu puan için gerekçe verilmedi.']) {
+    const paragraph = document.createElement('p');
+    paragraph.textContent = reason;
+    details.append(paragraph);
+  }
+  return details;
+}
+
+function renderComparisonResult(reviewText, remaining, entries, facts) {
+  scoresByKey = parseListingScores(reviewText, entries);
+  if (!scoresByKey.size) throw new Error('İlan puanları okunamadı. Tekrar deneyebilirsin.');
+  lastCompareFacts = facts;
+  compareCompleted = true;
+  aiPanel.textContent = Number.isInteger(remaining) ? 'Kalan günlük hak: ' + remaining : '';
+  return render();
 }
 
 aiButton.addEventListener('click', async () => {
   if (latestEntries.length < 2) return;
-  const facts = buildCompareFacts(latestEntries);
+  const entries = latestEntries;
+  const facts = buildCompareFacts(entries);
   const changed = facts !== lastCompareFacts;
 
   if (!aiPanel.hidden && compareCompleted && !changed) {
     aiPanel.hidden = true;
     aiButton.setAttribute('aria-expanded', 'false');
     aiButton.textContent = 'Yapay zekâ ile karşılaştır (1–10 puan)';
+    await render();
     return;
   }
 
   aiPanel.hidden = false;
   aiButton.setAttribute('aria-expanded', 'true');
   aiButton.textContent = 'Karşılaştırmayı kapat';
-  if (compareCompleted && !changed) return;
+  if (compareCompleted && !changed) {
+    await render();
+    return;
+  }
 
   // Check session cache first to avoid burning daily quota on refresh
   try {
     const cached = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
     if (cached && cached.facts === facts && cached.review) {
-      renderComparisonResult(cached.review, cached.remaining);
-      lastCompareFacts = facts;
-      compareCompleted = true;
+      await renderComparisonResult(cached.review, cached.remaining, entries, facts);
       return;
     }
   } catch { /* Ignore storage errors. */ }
 
+  comparisonPending = true;
   aiButton.disabled = true;
   aiPanel.replaceChildren();
   const head = document.createElement('div');
@@ -460,9 +402,7 @@ aiButton.addEventListener('click', async () => {
     if (!response.ok || !result?.review) {
       throw new Error(result?.error || `Karşılaştırma servisi hata verdi (HTTP ${response.status}).`);
     }
-    renderComparisonResult(result.review, result.remaining);
-    lastCompareFacts = facts;
-    compareCompleted = true;
+    await renderComparisonResult(result.review, result.remaining, entries, facts);
     try {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({
         facts, review: result.review, remaining: result.remaining
@@ -477,6 +417,7 @@ aiButton.addEventListener('click', async () => {
       : (error?.message || 'Karşılaştırma servisine ulaşılamadı.');
     aiPanel.append(errP);
   } finally {
+    comparisonPending = false;
     aiButton.disabled = latestEntries.length < 2;
   }
 });

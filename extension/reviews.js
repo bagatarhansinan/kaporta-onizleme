@@ -30,7 +30,7 @@
     let vehicle = {};
     let depth = 0;
     for (const link of links) {
-      const url = URL.parse(link.href, location.href);
+      const url = parseKaportaUrl(link.href);
       if (!url || url.origin !== location.origin) continue;
       const segments = url.pathname.split('/').filter(Boolean);
       const category = segments.findIndex(part => /^(otomobil|arazi-suv-pickup)$/.test(part));

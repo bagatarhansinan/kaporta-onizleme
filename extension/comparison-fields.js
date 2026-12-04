@@ -92,10 +92,10 @@ const comparisonFields = (() => {
     if (parts.size) fields.Kaporta = [...parts].map(([part,status]) => part + ' · ' + status[1]).join('\n');
     return fields;
   }
-  function hasDetails(fields) {
+  function hasDetails(fields = {}) {
     const required = ['Yıl', 'Marka', 'Seri', 'Model', 'KM', 'Vites', 'Yakıt Tipi',
       'Motor Gücü', 'Motor Hacmi', 'Çekiş', 'Kimden', 'Ağır Hasar Kayıtlı'];
-    return required.every(name => fields[name]) && Boolean(fields['Servis Garantisi'] || fields.Garanti);
+    return required.every(name => fields?.[name]) && Boolean(fields['Servis Garantisi'] || fields.Garanti);
   }
   async function fetchDetail(href) {
     const response = await fetch(href, {

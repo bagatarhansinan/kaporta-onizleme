@@ -92,7 +92,7 @@
     }
     const link = event.target.closest?.(titleSelector);
     if (!link || active?.link === link) return;
-    const url = URL.parse(link.href, location.href);
+    const url = parseKaportaUrl(link.href);
     if (!url || url.origin !== location.origin ||
         !/^\/ilan\/vasita-(otomobil|arazi-suv-pickup)-[^/]+\/detay\/?$/.test(url.pathname)) return;
     close();

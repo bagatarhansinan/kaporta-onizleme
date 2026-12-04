@@ -12,3 +12,11 @@ const kaportaSettings = (() => {
   });
   return { disabled: key => document.documentElement.hasAttribute('data-kp-no-' + key) };
 })();
+
+function parseKaportaUrl(value) {
+  try {
+    return new URL(value, location.href);
+  } catch {
+    return null;
+  }
+}

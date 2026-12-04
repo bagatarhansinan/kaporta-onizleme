@@ -151,7 +151,7 @@ function showValue(cell, name, value, key, isBest) {
 
 async function render() {
   const rawEntries = Object.entries(await chrome.storage.local.get(null))
-    .filter(([key]) => key.startsWith('vehicle:'));
+    .filter(([key, car]) => key.startsWith('vehicle:') && car && typeof car.href === 'string');
   const entries = sortEntries(rawEntries, sortSelect?.value || 'added');
   latestEntries = rawEntries;
   const currentKey = comparisonKey(rawEntries);
@@ -230,7 +230,7 @@ async function render() {
 
   const body = table.createTBody();
   for (const name of comparisonFields.names) {
-    const values = entries.map(([, car]) => car.fields[name] || '');
+    const values = entries.map(([, car]) => String(car.fields?.[name] ?? ''));
     if (name === 'Garanti' && values.every(value => !value)) continue;
     if (count > 1 && differences.checked && new Set(values).size === 1) continue;
     const row = body.insertRow();
@@ -244,7 +244,7 @@ async function render() {
 async function refreshSavedListings() {
   const saved = await chrome.storage.local.get(null);
   for (const [key, car] of Object.entries(saved)) {
-    if (!key.startsWith('vehicle:') || comparisonFields.hasDetails(car.fields)) continue;
+    if (!key.startsWith('vehicle:') || !car || comparisonFields.hasDetails(car.fields)) continue;
     const listing = /^https:\/\/(?:www\.)?sahibinden\.com\/ilan\/vasita-(?:otomobil|arazi-suv-pickup)-[^/?#]+-(\d+)\/detay\/?$/.exec(car.href);
     if (!listing || key !== 'vehicle:' + listing[1]) continue;
     if (!(await chrome.storage.local.get(key))[key]) continue;
@@ -266,7 +266,7 @@ async function refreshSavedListings() {
       const latest = (await chrome.storage.local.get(key))[key];
       if (latest && fields && Object.keys(fields).length) {
         const merged = { ...latest.fields, ...fields };
-        if (Object.keys(fields).some(name => latest.fields[name] !== fields[name])) {
+        if (Object.keys(fields).some(name => latest.fields?.[name] !== fields[name])) {
           await chrome.storage.local.set({ [key]: { ...latest, fields: merged } });
         }
         if (!comparisonFields.hasDetails(merged)) {

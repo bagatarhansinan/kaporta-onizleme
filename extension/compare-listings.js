@@ -42,20 +42,17 @@ async function initVehicleComparison() {
       try {
         if (selected.has(key)) {
           await chrome.storage.local.remove(key);
+          selected.delete(key);
+          refresh(key);
           return;
         }
         const title = anchor.textContent.trim();
         const href = url.origin + url.pathname;
         const row = anchor.closest('tr');
-        let doc = detail ? document : null;
-        if (!doc) {
-          button.textContent = 'Ekleniyor…';
-          try {
-            doc = await comparisonFields.fetchDetail(href);
-          } catch { /* Search row fields can still be compared. */ }
-        }
-        const fields = comparisonFields.collect(doc, row);
+        const fields = comparisonFields.collect(detail ? document : null, row);
         await chrome.storage.local.set({[key]:{ title, href, fields }});
+        selected.add(key);
+        refresh(key);
       } catch {
         button.textContent = chrome.runtime?.id ? 'Tekrar dene' : 'Sayfayı yenile';
       }
@@ -81,7 +78,7 @@ async function initVehicleComparison() {
   function scan(root) {
     const selector = 'a.classifiedTitle[href], .searchResultsTitleValue a[href]';
     const scanLink = link => {
-      const url = URL.parse(link.href, location.href);
+      const url = parseKaportaUrl(link.href);
       if (url) place(link, url, false);
     };
     if (root.matches?.(selector)) scanLink(root);

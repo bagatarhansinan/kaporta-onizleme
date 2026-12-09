@@ -16,13 +16,14 @@
 
   function collectFields() {
     const fields = { 'İlan türü': listing[1] === 'kiralik' ? 'Kiralık' : 'Satılık' };
-    for (const row of document.querySelectorAll('.classifiedInfoList li, .classifiedInfoList tr')) {
-      const label = row.querySelector('strong, th');
+    for (const row of document.querySelectorAll('.classifiedInfoList li, .classifiedInfoList tr, .classifiedInfoList .classifiedInfoItem')) {
+      const label = row.querySelector('strong, th, dt');
       if (!label) continue;
       const name = names.get(label.textContent.trim().replace(/\s*:\s*$/, '').toLocaleLowerCase('tr'));
-      const value = row.textContent.slice(row.textContent.indexOf(label.textContent) + label.textContent.length)
+      const value = (row.querySelector('dd')?.textContent ??
+        row.textContent.slice(row.textContent.indexOf(label.textContent) + label.textContent.length))
         .replace(/^\s*:?\s*/, '').trim();
-      if (name && value && value.length <= 80) fields[name] = value;
+      if (name && value && !/^(?:belirtilmemiş|bilgi yok|[-–—])$/i.test(value) && value.length <= 80) fields[name] = value;
     }
     const price = document.querySelector('.classifiedInfo h3, .classified-price-wrapper')?.textContent
       .match(/\d[\d.]*(?:,\d+)?\s*(?:TL|₺)/i)?.[0];

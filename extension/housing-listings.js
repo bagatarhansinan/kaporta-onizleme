@@ -89,7 +89,7 @@
     const active = new Set();
     for (const { cell, link, basis, value, monthly, id, home } of listings) {
       const comparison = monthly ? null : kaportaHousingIndex.compare(value, references.get(indexPrefix + id));
-      if (cell) renderUnitPrice(cell, basis, value, monthly, comparison, active);
+      if (cell) renderUnitPrice(cell, basis, value, monthly, comparison, home.url, active);
       renderCompareButton(link, id, home, active);
     }
     for (const element of document.querySelectorAll('.' + marker + ', .' + compareMarker)) {
@@ -97,7 +97,7 @@
     }
   }
 
-  function renderUnitPrice(cell, basis, value, monthly, comparison, active) {
+  function renderUnitPrice(cell, basis, value, monthly, comparison, url, active) {
     const rating = comparison?.label || '';
     let element = cell.querySelector('.' + marker);
     if (!element) {
@@ -107,19 +107,27 @@
       label.className = 'kp-housing-price';
       const badge = document.createElement('span');
       badge.className = 'kp-housing-rating';
-      element.append(label, badge);
+      const read = document.createElement('a');
+      read.className = 'kp-housing-index-link';
+      read.target = '_blank';
+      read.rel = 'noopener noreferrer';
+      read.textContent = 'Endeksi oku';
+      element.append(label, badge, read);
       cell.append(element);
     }
     active.add(element);
     const label = element.querySelector('.kp-housing-price');
     const badge = element.querySelector('.kp-housing-rating');
+    const read = element.querySelector('.kp-housing-index-link');
     const text = Number.isFinite(value) ? basis + ' ' + format.format(value) + ' TL/m²' +
       (monthly ? '/ay' : '') : '';
     if (label.textContent !== text) label.textContent = text;
     label.hidden = !text;
-    const assessment = rating || 'Endeks okunmadı';
-    if (badge.textContent !== assessment) badge.textContent = assessment;
-    badge.hidden = monthly || !text;
+    if (badge.textContent !== rating) badge.textContent = rating;
+    badge.hidden = monthly || !rating;
+    const indexUrl = monthly || rating ? null : kaportaHousingIndex.listingUrl(url);
+    if (indexUrl) read.href = indexUrl.href;
+    read.hidden = !text || !indexUrl;
     badge.dataset.rating = rating;
     element.title = monthly ? '' : comparison?.description ||
       'Bu ilanın Emlak Endeksi sekmesini açıp TL cinsinden aylık ortalamayı görüntüle.';

@@ -193,11 +193,12 @@ async function render() {
   }
 
   const body = table.createTBody();
-  function addRow(label, value, { metric = false, hint, rank, goal = 'min' } = {}) {
+  function addRow(label, value, { metric = false, hint, link, rank, goal = 'min' } = {}) {
     const values = entries.map((entry) => value(entry[1], entry[0]) || 'Belirtilmemiş');
     const notes = entries.map((entry) => hint?.(entry[1], entry[0]) || '');
+    const links = entries.map((entry) => link?.(entry[1]));
     if (diff.checked && entries.length > 1 &&
-        values.every((text, index) => text === values[0] && notes[index] === notes[0])) return;
+        !links.some(Boolean) && values.every((text, index) => text === values[0] && notes[index] === notes[0])) return;
     const rankings = entries.map(([, home]) => rank?.(home));
     const known = rankings.filter(Number.isFinite);
     const best = new Set(known).size > 1 ? (goal === 'max' ? Math.max(...known) : Math.min(...known)) : null;
@@ -220,6 +221,15 @@ async function render() {
         detail.textContent = note;
         cell.append(detail);
       }
+      const action = links[index];
+      if (action) {
+        const anchor = document.createElement('a');
+        anchor.href = action.href;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        anchor.textContent = 'Endeksi oku';
+        cell.append(' ', anchor);
+      }
     }
   }
 
@@ -233,12 +243,14 @@ async function render() {
     return Number.isFinite(value) ? money(value) + '/m²' + (renting ? '/ay' : '') : 'Hesaplanamadı';
   }, { metric: true, rank: home => unitPrice(home, 'area') });
   if (!renting) {
-    const assessment = (home, key) => {
-      const id = key.startsWith('housing:listing:') ? key.slice('housing:listing:'.length) : '';
-      return kaportaHousingIndex.compare(unitPrice(home, 'grossArea'), records[kaportaHousingIndex.prefix + id]);
+    const assessment = home => {
+      const listing = kaportaHousingIndex.listingUrl(home.url);
+      return listing && kaportaHousingIndex.compare(unitPrice(home, 'grossArea'), records[kaportaHousingIndex.prefix + listing.id]);
     };
-    addRow('Emlak Endeksi', (home, key) => assessment(home, key)?.label || 'Endeks okunmadı', {
-      hint: (home, key) => assessment(home, key)?.description
+    addRow('Emlak Endeksi', home => assessment(home)?.label ||
+      (unitPrice(home, 'grossArea') ? 'Endeks bekleniyor' : 'Brüt alan ve fiyat gerekli'), {
+      hint: home => assessment(home)?.description,
+      link: home => !assessment(home) && kaportaHousingIndex.listingUrl(home.url)
     });
   }
   if (renting) {

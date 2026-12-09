@@ -1,6 +1,10 @@
 const storage = chrome.storage.local;
 const prefix = 'housing:';
 const view = document.querySelector('#view');
+const sort = document.querySelector('#sort');
+const diff = document.querySelector('#diff');
+const aiButton = document.querySelector('#compare-ai');
+const aiStatus = document.querySelector('#ai-status');
 const editor = document.querySelector('#editor');
 const form = document.querySelector('#housing-form');
 const formError = document.querySelector('#form-error');
@@ -14,10 +18,14 @@ const moneyFormat = new Intl.NumberFormat('tr-TR', {
   style: 'currency', currency: 'TRY', minimumFractionDigits: 0, maximumFractionDigits: 2
 });
 const areaFormat = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
-const textFields = ['title', 'location', 'rooms', 'age', 'floor', 'heating'];
+const textFields = ['title', 'location', 'rooms', 'age', 'floor', 'heating', 'elevator', 'parking', 'balcony'];
 const numericFields = ['price', 'area', 'grossArea', 'dues', 'deposit', 'fee'];
 let editingKey;
 let renderVersion = 0;
+let currentComparison;
+let aiResult;
+let aiPending = false;
+const aiLimit = 6;
 
 function money(value) {
   return Number.isFinite(value) ? moneyFormat.format(value) : 'Belirtilmemiş';
@@ -27,13 +35,46 @@ function area(value) {
   return Number.isFinite(value) ? areaFormat.format(value) + ' m²' : 'Belirtilmemiş';
 }
 
-function netUnitPrice(home) {
-  return Number.isFinite(home.area) && home.area > 0 ? home.price / home.area : null;
+function unitPrice(home, field) {
+  return Number.isFinite(home.price) && home.price > 0 && home[field] > 0 ? home.price / home[field] : null;
 }
 
 function entryCost(home) {
   const amounts = [home.price, home.deposit, home.fee];
   return amounts.every(Number.isFinite) ? amounts.reduce((sum, amount) => sum + amount, 0) : null;
+}
+
+function sortHomes(entries) {
+  const options = {
+    price: home => home.price,
+    unit: home => unitPrice(home, 'grossArea'),
+    area: home => Number.isFinite(home.area) ? -home.area : null,
+    entry: entryCost
+  };
+  const read = options[sort.value];
+  return read ? [...entries].sort(([, a], [, b]) => {
+    const first = read(a), second = read(b);
+    return (Number.isFinite(first) ? first : Infinity) - (Number.isFinite(second) ? second : Infinity);
+  }) : entries;
+}
+
+function makeComparison(entries, type) {
+  const ids = entries.map(([key]) => key);
+  const homes = entries.map(([, home]) => Object.fromEntries(numericFields
+    .filter(field => Number.isFinite(home[field])).map(field => [field, home[field]])));
+  return { ids, homes, type, key: JSON.stringify([ids, homes, type]) };
+}
+
+function addScore(cell, score) {
+  const details = document.createElement('details');
+  details.className = 'home-score';
+  const summary = document.createElement('summary');
+  summary.textContent = score.score + '/10';
+  summary.title = 'Puanın gerekçesini göster';
+  const reason = document.createElement('p');
+  reason.textContent = score.reason;
+  details.append(summary, reason);
+  cell.append(details);
 }
 
 function updateEditorType() {
@@ -94,8 +135,23 @@ async function render() {
   }
   if (version !== renderVersion) return;
   const type = view.value;
-  const entries = Object.entries(records).filter(([key, home]) => key.startsWith(prefix) && home?.type === type);
   const renting = type === 'rent';
+  sort.querySelector('[value="entry"]').disabled = !renting;
+  if (!renting && sort.value === 'entry') sort.value = '';
+  const saved = Object.entries(records).filter(([key, home]) => key.startsWith(prefix) && home?.type === type);
+  const entries = sortHomes(saved);
+  currentComparison = makeComparison(saved, type);
+  const scores = aiResult?.key === currentComparison.key ? aiResult.scores : null;
+  const aiAvailable = entries.length >= 2 && entries.length <= aiLimit &&
+    currentComparison.homes.every(home => home.price > 0);
+  aiButton.disabled = aiPending || !aiAvailable || Boolean(scores);
+  if (!aiPending) {
+    aiStatus.textContent = scores ? aiResult.summary : entries.length > aiLimit
+      ? 'Yapay zekâ ile en fazla 6 konut karşılaştırılabilir.'
+      : entries.length >= 2 && !aiAvailable ? 'Yapay zekâ karşılaştırması için her konuta fiyat gir.' : '';
+  }
+  diff.disabled = entries.length < 2;
+  sort.disabled = entries.length < 2;
   table.replaceChildren();
   tableWrap.hidden = !entries.length;
   empty.hidden = Boolean(entries.length);
@@ -132,17 +188,32 @@ async function render() {
     remove.setAttribute('aria-label', home.title + ' kaydını listeden çıkar');
     actions.append(edit, remove);
     cell.append(name, actions);
+    const score = scores?.get(key);
+    if (score) addScore(cell, score);
   }
 
   const body = table.createTBody();
-  function addRow(label, value, { metric = false, hint } = {}) {
+  function addRow(label, value, { metric = false, hint, rank, goal = 'min' } = {}) {
+    const values = entries.map((entry) => value(entry[1], entry[0]) || 'Belirtilmemiş');
+    const notes = entries.map((entry) => hint?.(entry[1], entry[0]) || '');
+    if (diff.checked && entries.length > 1 &&
+        values.every((text, index) => text === values[0] && notes[index] === notes[0])) return;
+    const rankings = entries.map(([, home]) => rank?.(home));
+    const known = rankings.filter(Number.isFinite);
+    const best = new Set(known).size > 1 ? (goal === 'max' ? Math.max(...known) : Math.min(...known)) : null;
     const row = body.insertRow();
     if (metric) row.className = 'metric';
     header(row, label, 'row');
-    for (const [, home] of entries) {
+    for (const [index, text] of values.entries()) {
       const cell = row.insertCell();
-      cell.textContent = value(home) || 'Belirtilmemiş';
-      const note = hint?.(home);
+      cell.textContent = text;
+      if (best !== null && rankings[index] === best) {
+        cell.classList.add('best-value');
+        const tag = document.createElement('small');
+        tag.textContent = goal === 'max' ? 'En büyük' : 'En düşük';
+        cell.append(tag);
+      }
+      const note = notes[index];
       if (note) {
         const detail = document.createElement('p');
         detail.className = 'hint';
@@ -152,16 +223,29 @@ async function render() {
     }
   }
 
-  addRow(renting ? 'Aylık kira' : 'Satış fiyatı', home => money(home.price));
-  addRow('Net m² fiyatı', home => {
-    const value = netUnitPrice(home);
+  addRow(renting ? 'Aylık kira' : 'Satış fiyatı', home => money(home.price), { rank: home => home.price });
+  addRow('Brüt m² fiyatı', home => {
+    const value = unitPrice(home, 'grossArea');
     return Number.isFinite(value) ? money(value) + '/m²' + (renting ? '/ay' : '') : 'Hesaplanamadı';
-  }, { metric: true, hint: home => Number.isFinite(home.area) ? '' : 'Net alan gerekli.' });
+  }, { metric: true, rank: home => unitPrice(home, 'grossArea') });
+  addRow('Net m² fiyatı', home => {
+    const value = unitPrice(home, 'area');
+    return Number.isFinite(value) ? money(value) + '/m²' + (renting ? '/ay' : '') : 'Hesaplanamadı';
+  }, { metric: true, rank: home => unitPrice(home, 'area') });
+  if (!renting) {
+    const assessment = (home, key) => {
+      const id = key.startsWith('housing:listing:') ? key.slice('housing:listing:'.length) : '';
+      return kaportaHousingIndex.compare(unitPrice(home, 'grossArea'), records[kaportaHousingIndex.prefix + id]);
+    };
+    addRow('Emlak Endeksi', (home, key) => assessment(home, key)?.label || 'Endeks okunmadı', {
+      hint: (home, key) => assessment(home, key)?.description
+    });
+  }
   if (renting) {
     addRow('Giriş maliyeti', home => {
       const total = entryCost(home);
       return Number.isFinite(total) ? money(total) : 'Eksik bilgi';
-    }, { metric: true, hint: home => {
+    }, { metric: true, rank: entryCost, hint: home => {
       const missing = [];
       if (!Number.isFinite(home.deposit)) missing.push('depozito');
       if (!Number.isFinite(home.fee)) missing.push('emlakçı ücreti');
@@ -170,15 +254,50 @@ async function render() {
     addRow('Depozito', home => money(home.deposit));
     addRow('Emlakçı ücreti', home => money(home.fee));
   }
-  addRow('Net alan', home => area(home.area));
-  addRow('Brüt alan', home => area(home.grossArea));
+  addRow('Net alan', home => area(home.area), { rank: home => home.area, goal: 'max' });
+  addRow('Brüt alan', home => area(home.grossArea), { rank: home => home.grossArea, goal: 'max' });
   addRow('İlçe / Mahalle', home => home.location);
   addRow('Oda sayısı', home => home.rooms);
   addRow('Bina yaşı', home => home.age);
   addRow('Kat', home => home.floor);
   addRow('Isınma', home => home.heating);
-  addRow('Aidat / ay', home => money(home.dues));
+  addRow('Asansör', home => home.elevator);
+  addRow('Otopark', home => home.parking);
+  addRow('Balkon', home => home.balcony);
+  addRow('Aidat / ay', home => money(home.dues), { rank: home => home.dues });
 }
+
+aiButton.addEventListener('click', async () => {
+  const request = currentComparison;
+  if (!request || aiButton.disabled || aiResult?.key === request.key) return;
+  aiPending = true;
+  aiButton.disabled = true;
+  aiStatus.textContent = 'Konutlar değerlendiriliyor…';
+  let message = '';
+  try {
+    const response = await fetch('https://arac-api.bagatarhan.com.tr/housing-compare', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: request.type, homes: request.homes }),
+      signal: AbortSignal.timeout(35000)
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !Array.isArray(result?.scores)) {
+      throw new Error(result?.error || 'Konut karşılaştırması şu anda yapılamıyor.');
+    }
+    aiResult = {
+      key: request.key,
+      scores: new Map(result.scores.map(item => [request.ids[item.index - 1], item])),
+      summary: [result.summary, Number.isInteger(result.remaining) ? 'Kalan günlük hak: ' + result.remaining : ''].filter(Boolean).join(' ')
+    };
+  } catch (error) {
+    message = error.name === 'TimeoutError' ? 'Karşılaştırma zaman aşımına uğradı. Tekrar dene.' : error.message;
+  } finally {
+    aiPending = false;
+    await render();
+    if (message && currentComparison?.key === request.key) aiStatus.textContent = message;
+  }
+});
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -228,7 +347,10 @@ editor.addEventListener('cancel', event => {
 });
 form.elements.type.addEventListener('change', updateEditorType);
 view.addEventListener('change', render);
+sort.addEventListener('change', render);
+diff.addEventListener('change', render);
 chrome.storage.onChanged.addListener((changes, namespace) => {
-  if (namespace === 'local' && Object.keys(changes).some(key => key.startsWith(prefix))) render();
+  if (namespace === 'local' && Object.keys(changes).some(key => key.startsWith(prefix) ||
+      key.startsWith(kaportaHousingIndex.prefix))) render();
 });
 render();

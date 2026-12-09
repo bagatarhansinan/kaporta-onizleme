@@ -1,5 +1,5 @@
 (() => {
-  const listing = /^\/ilan\/emlak-konut-(satilik|kiralik)-[^/]+\/detay\/?$/.exec(location.pathname);
+  const listing = /^\/ilan\/emlak-konut-(satilik|kiralik)-[^/]+-(\d+)\/detay\/?$/.exec(location.pathname);
   if (!listing) return;
   const heading = document.querySelector('.classifiedDetailTitle h1, .classifiedDetailTitle');
   if (!heading) return;
@@ -32,6 +32,68 @@
 
   const controls = document.createElement('div');
   controls.className = 'kp-review-controls';
+  const storage = chrome.storage.local;
+  const key = 'housing:listing:' + listing[2];
+  const compare = document.createElement('button');
+  compare.type = 'button';
+  compare.textContent = '+ Karşılaştır';
+  compare.setAttribute('aria-pressed', 'false');
+
+  function detailValues() {
+    const input = collectFields();
+    const values = {};
+    for (const [field, name] of Object.entries({
+      rooms: 'Oda sayısı', age: 'Bina yaşı', floor: 'Kat', heating: 'Isıtma',
+      balcony: 'Balkon', parking: 'Otopark', elevator: 'Asansör'
+    })) {
+      if (input[name]) values[field] = input[name];
+    }
+    for (const [field, name] of Object.entries({
+      price: 'Fiyat', area: 'Net alan', grossArea: 'Brüt alan', dues: 'Aidat', deposit: 'Depozito'
+    })) {
+      const raw = input[name]?.match(/^\s*(\d+(?:\.\d{3})*(?:,\d+)?)(?:\s*(?:TL|₺|m²|m2))?\s*$/iu)?.[1];
+      if (raw) values[field] = Number(raw.replaceAll('.', '').replace(',', '.'));
+    }
+    return values;
+  }
+
+  function updateCompare(home) {
+    compare.textContent = home ? 'Listeden çıkar' : '+ Karşılaştır';
+    compare.setAttribute('aria-pressed', String(Boolean(home)));
+  }
+
+  storage.get(key).then(async entries => {
+    const home = entries[key];
+    updateCompare(home);
+    if (!home) return;
+    const missing = Object.entries(detailValues()).filter(([field]) => home[field] == null || home[field] === '');
+    if (missing.length) await storage.set({ [key]: { ...home, ...Object.fromEntries(missing) } });
+  }).catch(() => {});
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes[key]) updateCompare(changes[key].newValue);
+  });
+  compare.addEventListener('click', async () => {
+    compare.disabled = true;
+    try {
+      if ((await storage.get(key))[key]) {
+        await storage.remove(key);
+        updateCompare(null);
+      } else {
+        const home = {
+          title: heading.textContent.trim(),
+          type: listing[1] === 'kiralik' ? 'rent' : 'sale',
+          url: location.origin + location.pathname,
+          ...detailValues()
+        };
+        await storage.set({ [key]: home });
+        updateCompare(home);
+      }
+    } catch {
+      compare.textContent = chrome.runtime?.id ? 'Tekrar dene' : 'Sayfayı yenile';
+    } finally {
+      compare.disabled = false;
+    }
+  });
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'kp-ai-toggle';
@@ -43,7 +105,7 @@
   panel.id = 'kp-housing-review';
   panel.hidden = true;
   panel.setAttribute('aria-live', 'polite');
-  controls.append(button);
+  controls.append(compare, button);
   heading.after(controls, panel);
 
   function addLine(tag, text) {

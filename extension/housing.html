@@ -13,8 +13,22 @@
     <label class="view-label">İlan türü
       <select id="view"><option value="sale">Satılık</option><option value="rent">Kiralık</option></select>
     </label>
-    <button type="button" class="primary" id="add">Konut ekle</button>
+    <div class="actions">
+      <label class="view-label">Sırala
+        <select id="sort">
+          <option value="">Kayıt sırası</option>
+          <option value="price">En düşük fiyat</option>
+          <option value="unit">En düşük brüt m² fiyatı</option>
+          <option value="area">En büyük net alan</option>
+          <option value="entry">En düşük giriş maliyeti</option>
+        </select>
+      </label>
+      <label class="view-label"><input type="checkbox" id="diff"> Yalnızca farklar</label>
+      <button type="button" id="compare-ai" aria-describedby="ai-status" disabled>Yapay zekâ ile karşılaştır</button>
+      <button type="button" class="primary" id="add">Konut ekle</button>
+    </div>
   </div>
+  <p id="ai-status" class="message" role="status"></p>
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="housing-form">
       <h2 id="editor-title">Konut ekle</h2>
@@ -29,6 +43,9 @@
         <label>Bina yaşı <input name="age" maxlength="32"></label>
         <label>Kat <input name="floor" maxlength="32"></label>
         <label>Isınma <input name="heating" maxlength="60"></label>
+        <label>Asansör <input name="elevator" maxlength="24"></label>
+        <label>Otopark <input name="parking" maxlength="48"></label>
+        <label>Balkon <input name="balcony" maxlength="24"></label>
         <label>Aidat (TL/ay) <input name="dues" type="number" min="0" max="1000000000000" step="0.01"></label>
         <label class="wide">İlan bağlantısı <input name="url" type="url" maxlength="2048" placeholder="https://"></label>
       </div>
@@ -53,6 +70,7 @@
     <table id="homes"></table>
   </div>
 </main>
+<script src="housing-index.js"></script>
 <script src="housing.js"></script>
 </body>
 </html>

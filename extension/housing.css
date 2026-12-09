@@ -40,6 +40,12 @@ a { color: #15526a; text-underline-offset: 3px; }
 .home-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .home-actions button { font-size: 13px; min-height: 30px; }
 .metric td { font-weight: 700; color: #15526a; background: #f2f8fa; }
+.metric td.best-value, td.best-value { background: #e7f4eb; color: #175235; }
+.best-value small { display: block; margin-top: 4px; font-weight: 650; }
+.home-score { margin-top: 8px; font-weight: 400; }
+.home-score summary { width: fit-content; cursor: pointer; padding: 3px 8px; border-radius: 8px; background: #dcebf4; color: #174f72; font-weight: 700; }
+.home-score p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.view-label input[type="checkbox"] { min-height: auto; }
 .hint { margin: 6px 0 0; color: #43546b; font-size: 13px; font-weight: 400; }
 .message { color: #43546b; margin: 12px 0; }
 #form-error { color: #9b261f; }

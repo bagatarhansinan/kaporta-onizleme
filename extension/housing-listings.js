@@ -38,20 +38,22 @@
         const link = row.querySelector('a.classifiedTitle[href], .searchResultsTitleValue a[href], a[href^="/ilan/emlak-konut-"]');
         const url = link && parseKaportaUrl(link.href);
         const match = url?.origin === location.origin && listingPattern.exec(url.pathname);
+        if (!match) continue;
+        const monthly = match[1] === 'kiralik';
         const netCell = row.cells[columns.get('net')];
         const grossCell = row.cells[columns.get('gross')];
         const netArea = areaOf(netCell);
         const grossArea = areaOf(grossCell);
-        const cell = netArea ? netCell : grossCell || netCell;
-        const basis = netArea ? 'Net' : 'Brüt';
+        const useNet = monthly && netArea !== null;
+        const cell = useNet ? netCell : grossCell || netCell;
+        const basis = useNet ? 'Net' : 'Brüt';
         const price = row.cells[columns.get('price')];
         const district = row.cells[columns.get('district')] || row.querySelector('.searchResultsLocationValue');
-        const area = netArea || grossArea;
+        const area = useNet ? netArea : grossArea;
         const amount = price ? number(price.textContent) : NaN;
-        if (!match || !cell) continue;
+        if (!cell) continue;
         const districtText = district?.innerText.trim().replace(/\s+/g, ' ') || '';
         const locationKey = districtText.toLocaleLowerCase('tr');
-        const monthly = match[1] === 'kiralik';
         const home = {
           title: link.textContent.trim() || 'Konut ilanı',
           type: monthly ? 'rent' : 'sale',
@@ -64,7 +66,7 @@
         };
         listings.push({
           cell, link, basis, value: area > 0 && amount > 0 ? amount / area : null, monthly, id: match[3], home,
-          group: locationKey ? [match[1], match[2], basis, locationKey].join('|') : ''
+          group: !monthly && locationKey ? [match[2], locationKey].join('|') : ''
         });
       }
     }
@@ -111,11 +113,12 @@
       label.hidden = !text;
       const assessment = rating || 'Yeterli emsal yok';
       if (badge.textContent !== assessment) badge.textContent = assessment;
-      badge.hidden = !text;
+      badge.hidden = monthly || !text;
       badge.dataset.rating = rating;
-      element.title = rating
-        ? 'Sayfadaki aynı ilçe, konut türü ve alan ölçüsündeki ilanların medyanına göre (±%15).'
-        : 'Fiyat etiketi için sayfada en az üç benzer ilan gerekir.';
+      element.title = monthly ? '' : rating
+        ? 'Sayfadaki aynı ilçe ve türdeki satılık konutların brüt m² fiyatı medyanı: ' +
+          format.format(median) + ' TL/m² (±%15).'
+        : 'Fiyat etiketi için sayfada brüt alanı ve fiyatı görünen en az üç benzer satılık konut gerekir.';
       let button = link.nextElementSibling;
       if (!button?.classList.contains(compareMarker)) {
         button = document.createElement('button');

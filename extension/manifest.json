@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Kaporta Önizleme",
-  "version": "0.2.50",
+  "name": "SSahibinden",
+  "version": "0.2.51",
   "permissions": ["storage"],
-  "description": "Sahibinden otomobil ilanlarının kaporta bilgilerini arama sonuçlarında gösterir.",
+  "description": "Araç kaporta önizlemesi, araç ve konut karşılaştırması ve yapay zekâ destekli ilan değerlendirmesi.",
   "update_url": "https://arac-api.bagatarhan.com.tr/updates.xml",
   "icons": {
     "16": "icons/icon16.png",
@@ -21,7 +21,7 @@
     "service_worker": "reviews-worker.js"
   },
   "action": {
-    "default_title": "Kaporta Önizleme",
+    "default_title": "SSahibinden",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -57,6 +57,7 @@
         "compare-listings.js",
         "preview.js",
         "reviews.js",
+        "housing-index.js",
         "housing-listings.js",
         "housing-review.js"
       ]

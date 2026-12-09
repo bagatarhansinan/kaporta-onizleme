@@ -1,9 +1,10 @@
-# Kaporta Önizleme (Sahibinden Chrome Eklentisi)
+# SSahibinden (Chrome Eklentisi)
 
-Sahibinden.com otomobil ve SUV ilanları için kaporta şeması önizleme, videolu inceleme ve yapay zekâ destekli ilan özeti sunan Chrome eklentisi.
+Sahibinden.com araç ve konut ilanları için karşılaştırma ve yapay zekâ destekli değerlendirme sunan Chrome eklentisi.
 
 ## Özellikler
 - **Kaporta önizleme:** Arama sonuçlarında ilan başlığının üzerine gelince kaporta şeması, renk göstergesi (`B / LB / D`) ve ağır hasar kaydını gösterir.
+- **Konut karşılaştırması:** Satılık ve kiralık konutları yan yana gösterir. Satılık konutun brüt metrekare fiyatını, açılan ilanın **Emlak Endeksi** sekmesinden okunan TL ortalamasıyla karşılaştırır.
 - **Videolu inceleme:** İlan detayında araç marka, model ve yılına göre eşleşen And Çetin YouTube incelemesini açar.
 - **Yapay zekâ incelemesi ve gider tahmini:** İlan teknik alanlarını ve satıcı açıklamasını özetler; MTV, trafik sigortası, kasko ve yakıt için yıllık gider tahmini sunar.
 
@@ -24,4 +25,4 @@ Sahibinden.com otomobil ve SUV ilanları için kaporta şeması önizleme, video
 
 ## Güncelleme
 1. Yeni sürümün ZIP dosyasını indirip mevcut klasörün üzerine çıkar.
-2. `chrome://extensions` sayfasında **Kaporta Önizleme** kartındaki yenile simgesine tıkla.
+2. `chrome://extensions` sayfasında **SSahibinden** kartındaki yenile simgesine tıkla.

@@ -5,6 +5,9 @@
   const format = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
   const storage = chrome.storage.local;
   const selected = new Set();
+  const listingLinks = 'a[href*="/ilan/emlak-konut-"]';
+  const titleLinks = 'a.classifiedTitle[href], .searchResultsTitleValue a[href]';
+  const normalize = text => text.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}²]/gu, '');
 
   function number(text) {
     const value = text.replace(/\s/g, '').match(/^(\d+(?:\.\d{3})*(?:,\d+)?)(?:TL|₺|m²|m2)?$/i)?.[1];
@@ -22,12 +25,17 @@
   function readTable(table) {
     const columns = new Map();
     let index = 0;
-    for (const cell of table.tHead?.rows[table.tHead.rows.length - 1]?.cells || []) {
-      const label = cell.textContent.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}²]/gu, '');
-      if (/^m[²2]net$|^netm[²2]$/.test(label)) columns.set('net', index);
-      if (/^m[²2]brüt$|^brütm[²2]$/.test(label)) columns.set('gross', index);
+    const header = [...(table.tHead?.rows || table.rows)].find(row =>
+      [...row.cells].some(cell => normalize(cell.textContent) === 'fiyat'));
+    for (const cell of header?.cells || []) {
+      const label = normalize(cell.textContent);
+      if (/(?:m[²2]|metrekare)/.test(label)) {
+        if (label.includes('net')) columns.set('net', index);
+        if (label.includes('brüt')) columns.set('gross', index);
+      }
       if (label === 'fiyat') columns.set('price', index);
       if (label === 'ililçe') columns.set('district', index);
+      if (label === 'semtmahalle') columns.set('neighborhood', index);
       if (label === 'odasayısı') columns.set('rooms', index);
       index += cell.colSpan;
     }
@@ -35,7 +43,8 @@
     for (const body of table.tBodies) {
       for (const row of body.rows) {
         if (row.closest('table') !== table) continue;
-        const link = row.querySelector('a.classifiedTitle[href], .searchResultsTitleValue a[href], a[href^="/ilan/emlak-konut-"]');
+        const link = [...row.querySelectorAll(listingLinks)].find(anchor => anchor.matches(titleLinks)) ||
+          row.querySelector(listingLinks);
         const url = link && parseKaportaUrl(link.href);
         const match = url?.origin === location.origin && listingPattern.exec(url.pathname);
         if (!match) continue;
@@ -47,13 +56,14 @@
         const useNet = monthly && netArea !== null;
         const cell = useNet ? netCell : grossCell || netCell;
         const basis = useNet ? 'Net' : 'Brüt';
-        const price = row.cells[columns.get('price')];
-        const district = row.cells[columns.get('district')] || row.querySelector('.searchResultsLocationValue');
+        const price = row.cells[columns.get('price')] || row.querySelector('.searchResultsPriceValue');
+        const neighborhood = row.cells[columns.get('neighborhood')];
+        const district = row.cells[columns.get('district')] || neighborhood || row.querySelector('.searchResultsLocationValue');
         const area = useNet ? netArea : grossArea;
         const amount = price ? number(price.textContent) : NaN;
-        if (!cell) continue;
         const districtText = district?.innerText.trim().replace(/\s+/g, ' ') || '';
-        const locationKey = districtText.toLocaleLowerCase('tr');
+        const districtLine = neighborhood?.innerText.trim().split(/\n/)[0]?.trim();
+        const locationKey = (neighborhood ? districtLine : districtText)?.toLocaleLowerCase('tr');
         const home = {
           title: link.textContent.trim() || 'Konut ilanı',
           type: monthly ? 'rent' : 'sale',
@@ -74,7 +84,7 @@
   }
 
   function update() {
-    const tables = new Set([...document.querySelectorAll('a.classifiedTitle, .searchResultsTitleValue')]
+    const tables = new Set([...document.querySelectorAll(listingLinks)]
       .map(element => element.closest('table')).filter(Boolean));
     const listings = [...tables].flatMap(readTable);
     const groups = new Map();
@@ -91,67 +101,74 @@
       medians.set(group, (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2);
     }
     for (const { cell, link, basis, value, monthly, group, id, home } of listings) {
-      const median = medians.get(group);
-      const rating = !median || !Number.isFinite(value) ? '' : value < median * .85 ? 'Ucuz' : value > median * 1.15 ? 'Pahalı' : 'Normal';
-      let element = cell.querySelector('.' + marker);
-      if (!element) {
-        element = document.createElement('div');
-        element.className = marker;
-        const label = document.createElement('span');
-        label.className = 'kp-housing-price';
-        const badge = document.createElement('span');
-        badge.className = 'kp-housing-rating';
-        element.append(label, badge);
-        cell.append(element);
-      }
-      active.add(element);
-      const label = element.querySelector('.kp-housing-price');
-      const badge = element.querySelector('.kp-housing-rating');
-      const text = Number.isFinite(value) ? basis + ' ' + format.format(value) + ' TL/m²' +
-        (monthly ? '/ay' : '') : '';
-      if (label.textContent !== text) label.textContent = text;
-      label.hidden = !text;
-      const assessment = rating || 'Yeterli emsal yok';
-      if (badge.textContent !== assessment) badge.textContent = assessment;
-      badge.hidden = monthly || !text;
-      badge.dataset.rating = rating;
-      element.title = monthly ? '' : rating
-        ? 'Sayfadaki aynı ilçe ve türdeki satılık konutların brüt m² fiyatı medyanı: ' +
-          format.format(median) + ' TL/m² (±%15).'
-        : 'Fiyat etiketi için sayfada brüt alanı ve fiyatı görünen en az üç benzer satılık konut gerekir.';
-      let button = link.nextElementSibling;
-      if (!button?.classList.contains(compareMarker)) {
-        button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'kp-compare-add ' + compareMarker;
-        link.after(button);
-      }
-      active.add(button);
-      const key = 'housing:listing:' + id;
-      const pressed = selected.has(key);
-      const caption = pressed ? 'Listeden çıkar' : '+ Karşılaştır';
-      if (button.textContent !== caption) button.textContent = caption;
-      button.setAttribute('aria-pressed', String(pressed));
-      button.onclick = async event => {
-        event.stopPropagation();
-        button.disabled = true;
-        try {
-          if (selected.has(key)) await storage.remove(key);
-          else await storage.set({ [key]: home });
-        } catch {
-          button.textContent = 'Tekrar dene';
-        } finally {
-          button.disabled = false;
-        }
-      };
+      if (cell) renderUnitPrice(cell, basis, value, monthly, medians.get(group), active);
+      renderCompareButton(link, id, home, active);
     }
     for (const element of document.querySelectorAll('.' + marker + ', .' + compareMarker)) {
       if (!active.has(element)) element.remove();
     }
   }
 
-  if (!document.querySelector('a[href*="/ilan/emlak-konut-"]')) return;
-  const table = document.querySelector('a[href*="/ilan/emlak-konut-"]')?.closest('table');
+  function renderUnitPrice(cell, basis, value, monthly, median, active) {
+    const rating = !median || !Number.isFinite(value) ? '' : value < median * .85 ? 'Ucuz' : value > median * 1.15 ? 'Pahalı' : 'Normal';
+    let element = cell.querySelector('.' + marker);
+    if (!element) {
+      element = document.createElement('div');
+      element.className = marker;
+      const label = document.createElement('span');
+      label.className = 'kp-housing-price';
+      const badge = document.createElement('span');
+      badge.className = 'kp-housing-rating';
+      element.append(label, badge);
+      cell.append(element);
+    }
+    active.add(element);
+    const label = element.querySelector('.kp-housing-price');
+    const badge = element.querySelector('.kp-housing-rating');
+    const text = Number.isFinite(value) ? basis + ' ' + format.format(value) + ' TL/m²' +
+      (monthly ? '/ay' : '') : '';
+    if (label.textContent !== text) label.textContent = text;
+    label.hidden = !text;
+    const assessment = rating || 'Yeterli emsal yok';
+    if (badge.textContent !== assessment) badge.textContent = assessment;
+    badge.hidden = monthly || !text;
+    badge.dataset.rating = rating;
+    element.title = monthly ? '' : rating
+      ? 'Sayfadaki aynı ilçe ve türdeki satılık konutların brüt m² fiyatı medyanı: ' +
+        format.format(median) + ' TL/m² (±%15).'
+      : 'Fiyat etiketi için sayfada brüt alanı ve fiyatı görünen en az üç benzer satılık konut gerekir.';
+  }
+
+  function renderCompareButton(link, id, home, active) {
+    let button = link.nextElementSibling;
+    if (!button?.classList.contains(compareMarker)) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'kp-compare-add ' + compareMarker;
+      link.after(button);
+    }
+    active.add(button);
+    const key = 'housing:listing:' + id;
+    const pressed = selected.has(key);
+    const caption = pressed ? 'Listeden çıkar' : '+ Karşılaştır';
+    if (button.textContent !== caption) button.textContent = caption;
+    button.setAttribute('aria-pressed', String(pressed));
+    button.onclick = async event => {
+      event.stopPropagation();
+      button.disabled = true;
+      try {
+        if (selected.has(key)) await storage.remove(key);
+        else await storage.set({ [key]: home });
+      } catch {
+        button.textContent = 'Tekrar dene';
+      } finally {
+        button.disabled = false;
+      }
+    };
+  }
+
+  const table = document.querySelector('#searchResultsTable') ||
+    [...document.querySelectorAll(listingLinks)].map(link => link.closest('table')).find(Boolean);
   if (!table) return;
   const changesSinceLoad = new Set();
   let loadingSelection = true;

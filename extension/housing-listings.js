@@ -42,6 +42,7 @@
       index += cell.colSpan;
     }
     const listings = [];
+    const breadcrumb = kaportaHousingIndex.breadcrumbRegion();
     for (const body of table.tBodies) {
       for (const row of body.rows) {
         if (row.closest('table') !== table) continue;
@@ -64,6 +65,13 @@
         const area = useNet ? netArea : grossArea;
         const amount = price ? number(price.textContent) : NaN;
         const districtText = district?.innerText.trim().replace(/\s+/g, ' ') || '';
+        const place = district?.innerText.trim().split(/\s*\/\s*|\n+/).map(part => part.trim()).filter(Boolean) || [];
+        const region = !monthly && place.length >= 2 && !neighborhood
+          ? kaportaHousingIndex.regionKey(place[0], place[1])
+          : !monthly && neighborhood && breadcrumb &&
+            kaportaHousingIndex.regionKey(breadcrumb.city, place[0]) ===
+              kaportaHousingIndex.regionKey(breadcrumb.city, breadcrumb.district)
+            ? kaportaHousingIndex.regionKey(breadcrumb.city, breadcrumb.district) : '';
         const home = {
           title: link.textContent.trim() || 'Konut ilanı',
           type: monthly ? 'rent' : 'sale',
@@ -72,7 +80,8 @@
           area: netArea,
           grossArea,
           rooms: row.cells[columns.get('rooms')]?.textContent.trim() || '',
-          location: districtText
+          location: districtText,
+          indexRegion: region
         };
         listings.push({
           cell, link, basis, value: area > 0 && amount > 0 ? amount / area : null, monthly, id: match[3], home
@@ -88,8 +97,9 @@
     const listings = [...tables].flatMap(readTable);
     const active = new Set();
     for (const { cell, link, basis, value, monthly, id, home } of listings) {
-      const comparison = monthly ? null : kaportaHousingIndex.compare(value, references.get(indexPrefix + id));
-      if (cell) renderUnitPrice(cell, basis, value, monthly, comparison, home.url, active);
+      const comparison = monthly ? null : kaportaHousingIndex.compare(value, references.get(indexPrefix + id)) ||
+        kaportaHousingIndex.compare(value, references.get(home.indexRegion));
+      if (cell) renderUnitPrice(cell, basis, value, monthly, comparison, active);
       renderCompareButton(link, id, home, active);
     }
     for (const element of document.querySelectorAll('.' + marker + ', .' + compareMarker)) {
@@ -97,7 +107,7 @@
     }
   }
 
-  function renderUnitPrice(cell, basis, value, monthly, comparison, url, active) {
+  function renderUnitPrice(cell, basis, value, monthly, comparison, active) {
     const rating = comparison?.label || '';
     let element = cell.querySelector('.' + marker);
     if (!element) {
@@ -107,27 +117,18 @@
       label.className = 'kp-housing-price';
       const badge = document.createElement('span');
       badge.className = 'kp-housing-rating';
-      const read = document.createElement('a');
-      read.className = 'kp-housing-index-link';
-      read.target = '_blank';
-      read.rel = 'noopener noreferrer';
-      read.textContent = 'Endeksi oku';
-      element.append(label, badge, read);
+      element.append(label, badge);
       cell.append(element);
     }
     active.add(element);
     const label = element.querySelector('.kp-housing-price');
     const badge = element.querySelector('.kp-housing-rating');
-    const read = element.querySelector('.kp-housing-index-link');
     const text = Number.isFinite(value) ? basis + ' ' + format.format(value) + ' TL/m²' +
       (monthly ? '/ay' : '') : '';
     if (label.textContent !== text) label.textContent = text;
     label.hidden = !text;
     if (badge.textContent !== rating) badge.textContent = rating;
     badge.hidden = monthly || !rating;
-    const indexUrl = monthly || rating ? null : kaportaHousingIndex.listingUrl(url);
-    if (indexUrl) read.href = indexUrl.href;
-    read.hidden = !text || !indexUrl;
     badge.dataset.rating = rating;
     element.title = monthly ? '' : comparison?.description ||
       'Bu ilanın Emlak Endeksi sekmesini açıp TL cinsinden aylık ortalamayı görüntüle.';

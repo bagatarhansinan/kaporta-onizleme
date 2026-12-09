@@ -3,7 +3,6 @@ const kaportaHousingIndex = (() => {
   const format = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
   const expiry = 30 * 24 * 60 * 60 * 1000;
   const heading = 'satılık konut metrekare fiyatı';
-  const readHash = '#ssahibinden-emlak-endeksi';
   const detailPath = /^\/ilan\/emlak-konut-satilik-[^/]+-(\d+)\/detay\/?$/;
 
   function listingUrl(href) {
@@ -12,8 +11,7 @@ const kaportaHousingIndex = (() => {
       const id = detailPath.exec(url.pathname)?.[1];
       if (id && url.protocol === 'https:' && /^(?:www\.)?sahibinden\.com$/.test(url.hostname) &&
           !url.username && !url.password && !url.port) {
-        url.hash = readHash;
-        return { id, href: url.href };
+        return { id };
       }
     } catch { /* The record may not have a listing URL. */ }
     return null;
@@ -23,9 +21,29 @@ const kaportaHousingIndex = (() => {
     if (!(value > 0) || !(reference?.price > 0) || Date.now() - reference.savedAt > expiry) return null;
     const ratio = value / reference.price;
     return {
-      label: ratio < .85 ? 'Ucuz' : ratio > 1.15 ? 'Pahalı' : 'Normal',
+      label: ratio < .85 ? 'Ucuz' : ratio > 1.15 ? 'Pahalı' : 'Orta',
       description: 'Emlak Endeksi · ' + reference.period + ' · ' + format.format(reference.price) + ' TL/m² (±%15)'
     };
+  }
+
+  function regionKey(city, district) {
+    const normalize = name => name?.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
+    const place = [normalize(city), normalize(district)];
+    return place.every(Boolean) ? prefix + 'region:' + JSON.stringify(place) : '';
+  }
+
+  function breadcrumbRegion() {
+    const links = [...document.querySelectorAll('.search-result-bc a[href]')];
+    for (const link of links) {
+      const cityPath = link.pathname.replace(/\/$/, '');
+      if (!/^\/satilik(?:-[^/]+)?\/[a-z]+$/.test(cityPath)) continue;
+      const districtLink = links.find(candidate => {
+        const districtPath = candidate.pathname.replace(/\/$/, '');
+        return districtPath.startsWith(cityPath + '-') && !districtPath.slice(cityPath.length + 1).includes('/');
+      });
+      if (districtLink) return { city: link.textContent.trim(), district: districtLink.textContent.trim() };
+    }
+    return null;
   }
 
   function readCard(title) {
@@ -69,7 +87,11 @@ const kaportaHousingIndex = (() => {
       const signature = result.period + '|' + result.price;
       if (signature === previous) return;
       previous = signature;
-      chrome.storage.local.set({ [prefix + listingId]: { ...result, savedAt: Date.now() } })
+      const reference = { ...result, savedAt: Date.now() };
+      const values = { [prefix + listingId]: reference };
+      const region = breadcrumbRegion();
+      if (region) values[regionKey(region.city, region.district)] = reference;
+      chrome.storage.local.set(values)
         .then(() => {
           let status = document.querySelector('#kp-index-status');
           if (!status) {
@@ -99,13 +121,8 @@ const kaportaHousingIndex = (() => {
       subtree: true, childList: true, characterData: true,
       attributes: true, attributeFilter: ['hidden', 'aria-hidden', 'class', 'style']
     });
-    function openIndex() {
-      if (location.hash === readHash) document.querySelector('#realEstateTab')?.click();
-    }
-    window.addEventListener('hashchange', openIndex);
-    openIndex();
     read();
   }
 
-  return { prefix, compare, listingUrl };
+  return { prefix, compare, listingUrl, regionKey, breadcrumbRegion };
 })();

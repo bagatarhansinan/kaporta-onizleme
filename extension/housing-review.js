@@ -55,6 +55,8 @@
       const raw = input[name]?.match(/^\s*(\d+(?:\.\d{3})*(?:,\d+)?)(?:\s*(?:TL|₺|m²|m2))?\s*$/iu)?.[1];
       if (raw) values[field] = Number(raw.replaceAll('.', '').replace(',', '.'));
     }
+    const region = listing[1] === 'satilik' && kaportaHousingIndex.breadcrumbRegion();
+    if (region) values.indexRegion = kaportaHousingIndex.regionKey(region.city, region.district);
     return values;
   }
 

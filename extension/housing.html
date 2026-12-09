@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Konut karşılaştırması · Kaporta Önizleme</title>
+  <link rel="stylesheet" href="housing.css">
+</head>
+<body>
+<main>
+  <h1>Konut karşılaştırması</h1>
+  <div class="toolbar">
+    <label class="view-label">İlan türü
+      <select id="view"><option value="sale">Satılık</option><option value="rent">Kiralık</option></select>
+    </label>
+    <button type="button" class="primary" id="add">Konut ekle</button>
+  </div>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="housing-form">
+      <h2 id="editor-title">Konut ekle</h2>
+      <div class="fields">
+        <label class="wide">Konut adı <input name="title" required maxlength="100"></label>
+        <label>İlan türü <select name="type"><option value="sale">Satılık</option><option value="rent">Kiralık</option></select></label>
+        <label><span id="price-label">Satış fiyatı (TL)</span><input name="price" type="number" required min="0.01" max="1000000000000" step="0.01"></label>
+        <label>Net alan (m²) <input name="area" type="number" min="0.01" max="1000000" step="0.01"></label>
+        <label>Brüt alan (m²) <input name="grossArea" type="number" min="0.01" max="1000000" step="0.01"></label>
+        <label>İlçe / Mahalle <input name="location" maxlength="120"></label>
+        <label>Oda sayısı <input name="rooms" maxlength="24" placeholder="2+1"></label>
+        <label>Bina yaşı <input name="age" maxlength="32"></label>
+        <label>Kat <input name="floor" maxlength="32"></label>
+        <label>Isınma <input name="heating" maxlength="60"></label>
+        <label>Aidat (TL/ay) <input name="dues" type="number" min="0" max="1000000000000" step="0.01"></label>
+        <label class="wide">İlan bağlantısı <input name="url" type="url" maxlength="2048" placeholder="https://"></label>
+      </div>
+      <fieldset id="rent-fields" hidden disabled>
+        <legend>Kiralık giriş maliyeti</legend>
+        <div class="fields">
+          <label>Depozito (TL) <input name="deposit" type="number" min="0" max="1000000000000" step="0.01"></label>
+          <label>Emlakçı ücreti (TL) <input name="fee" type="number" min="0" max="1000000000000" step="0.01"></label>
+        </div>
+        <p class="hint">Ücret yoksa 0 gir. Boş bırakılan alanlar toplamı eksik gösterir.</p>
+      </fieldset>
+      <p id="form-error" role="alert" class="message"></p>
+      <div class="actions">
+        <button type="button" id="cancel">Vazgeç</button>
+        <button type="submit" class="primary" id="save">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+  <p id="status" role="status" class="message"></p>
+  <p id="empty" class="empty" hidden>Yan yana incelemek istediğin konutları ekle.</p>
+  <div id="table-wrap" class="table-wrap" tabindex="0" role="region" aria-label="Konut karşılaştırma tablosu" hidden>
+    <table id="homes"></table>
+  </div>
+</main>
+<script src="housing.js"></script>
+</body>
+</html>

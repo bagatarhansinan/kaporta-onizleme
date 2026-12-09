@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kaporta Önizleme",
-  "version": "0.2.45",
+  "version": "0.2.46",
   "permissions": ["storage"],
   "description": "Sahibinden otomobil ilanlarının kaporta bilgilerini arama sonuçlarında gösterir.",
   "update_url": "https://arac-api.bagatarhan.com.tr/updates.xml",
@@ -56,7 +56,8 @@
         "comparison-fields.js",
         "compare-listings.js",
         "preview.js",
-        "reviews.js"
+        "reviews.js",
+        "housing-listings.js"
       ]
     }
   ],

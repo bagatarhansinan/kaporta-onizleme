@@ -130,3 +130,15 @@
 [data-kp-no-ai] .kp-ai { display: none !important; }
 .kp-compare-add { display:inline-block; margin:4px 6px; padding:3px 7px; background:#fff; color:#174f72; border:1px solid #aab9c6; border-radius:4px; cursor:pointer; font:12px system-ui,sans-serif }
 .kp-compare-add[aria-pressed="true"] { background:#e8f2f7 }
+.kp-housing-unit {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-top: 5px;
+}
+.kp-housing-price {
+  color: #34465a;
+  font: 600 11px/1.3 system-ui, sans-serif;
+}
+.kp-housing-price[data-rating="Ucuz"] { color: #17643d; }
+.kp-housing-price[data-rating="Pahalı"] { color: #922f27; }

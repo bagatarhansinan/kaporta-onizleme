@@ -9,12 +9,24 @@ function isTrustedListingSender(sender) {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  if (msg?.type !== 'gemini-review' || !isTrustedListingSender(sender) ||
-      typeof msg.facts !== 'string' || msg.facts.length > 8000) return;
-  fetch('https://arac-api.bagatarhan.com.tr/review', {
+  let path;
+  let payload;
+  if (msg?.type === 'gemini-review' && isTrustedListingSender(sender) &&
+      typeof msg.facts === 'string' && msg.facts.length <= 8000) {
+    path = '/review';
+    payload = { facts: msg.facts };
+  } else if (msg?.type === 'gemini-housing-review' && sender?.frameId === 0 &&
+      /^https:\/\/(?:www\.)?sahibinden\.com\/ilan\/emlak-konut-(?:satilik|kiralik)-[^/?#]+\/detay\/?(?:[?#]|$)/.test(sender.url || '') &&
+      msg.fields && typeof msg.fields === 'object' && !Array.isArray(msg.fields)) {
+    path = '/housing-review';
+    payload = { fields: msg.fields };
+  } else {
+    return;
+  }
+  fetch('https://arac-api.bagatarhan.com.tr' + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ facts: msg.facts }),
+    body: JSON.stringify(payload),
     signal: AbortSignal.timeout(29000)
   }).then(async r => {
     const data = await r.json().catch(() => null);

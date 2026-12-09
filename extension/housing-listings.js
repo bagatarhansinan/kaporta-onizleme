@@ -84,7 +84,7 @@
     }
     const medians = new Map();
     for (const [group, entries] of groups) {
-      if (entries.size < 4) continue;
+      if (entries.size < 3) continue;
       const sorted = [...entries.values()].sort((a, b) => a - b);
       medians.set(group, (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2);
     }
@@ -109,12 +109,13 @@
         (monthly ? '/ay' : '') : '';
       if (label.textContent !== text) label.textContent = text;
       label.hidden = !text;
-      if (badge.textContent !== rating) badge.textContent = rating;
-      badge.hidden = !rating;
+      const assessment = rating || 'Yeterli emsal yok';
+      if (badge.textContent !== assessment) badge.textContent = assessment;
+      badge.hidden = !text;
       badge.dataset.rating = rating;
       element.title = rating
         ? 'Sayfadaki aynı ilçe, konut türü ve alan ölçüsündeki ilanların medyanına göre (±%15).'
-        : 'Fiyat etiketi için en az dört benzer ilan gerekir.';
+        : 'Fiyat etiketi için sayfada en az üç benzer ilan gerekir.';
       let button = link.nextElementSibling;
       if (!button?.classList.contains(compareMarker)) {
         button = document.createElement('button');

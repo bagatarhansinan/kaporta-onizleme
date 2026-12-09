@@ -1,5 +1,6 @@
 (() => {
   const marker = 'kp-housing-unit';
+  const compareMarker = 'kp-housing-compare';
   const listingPattern = /^\/ilan\/emlak-konut-(satilik|kiralik)-([^-\/]+)-[^/]+-(\d+)\/detay\/?$/;
   const format = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
   const storage = chrome.storage.local;
@@ -62,7 +63,7 @@
           location: districtText
         };
         listings.push({
-          cell, basis, value: area > 0 && amount > 0 ? amount / area : null, monthly, id: match[3], home,
+          cell, link, basis, value: area > 0 && amount > 0 ? amount / area : null, monthly, id: match[3], home,
           group: locationKey ? [match[1], match[2], basis, locationKey].join('|') : ''
         });
       }
@@ -87,8 +88,7 @@
       const sorted = [...entries.values()].sort((a, b) => a - b);
       medians.set(group, (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2);
     }
-    for (const { cell, basis, value, monthly, group, id, home } of listings) {
-      active.add(cell);
+    for (const { cell, link, basis, value, monthly, group, id, home } of listings) {
       const median = medians.get(group);
       const rating = !median || !Number.isFinite(value) ? '' : value < median * .85 ? 'Ucuz' : value > median * 1.15 ? 'Pahalı' : 'Normal';
       let element = cell.querySelector('.' + marker);
@@ -97,22 +97,32 @@
         element.className = marker;
         const label = document.createElement('span');
         label.className = 'kp-housing-price';
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'kp-compare-add';
-        element.append(label, button);
+        const badge = document.createElement('span');
+        badge.className = 'kp-housing-rating';
+        element.append(label, badge);
         cell.append(element);
       }
+      active.add(element);
       const label = element.querySelector('.kp-housing-price');
-      const button = element.querySelector('button');
+      const badge = element.querySelector('.kp-housing-rating');
       const text = Number.isFinite(value) ? basis + ' ' + format.format(value) + ' TL/m²' +
-        (monthly ? '/ay' : '') + (rating ? ' · ' + rating : '') : '';
+        (monthly ? '/ay' : '') : '';
       if (label.textContent !== text) label.textContent = text;
       label.hidden = !text;
-      label.dataset.rating = rating;
-      label.title = rating
+      if (badge.textContent !== rating) badge.textContent = rating;
+      badge.hidden = !rating;
+      badge.dataset.rating = rating;
+      element.title = rating
         ? 'Sayfadaki aynı ilçe, konut türü ve alan ölçüsündeki ilanların medyanına göre (±%15).'
         : 'Fiyat etiketi için en az dört benzer ilan gerekir.';
+      let button = link.nextElementSibling;
+      if (!button?.classList.contains(compareMarker)) {
+        button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'kp-compare-add ' + compareMarker;
+        link.after(button);
+      }
+      active.add(button);
       const key = 'housing:listing:' + id;
       const pressed = selected.has(key);
       const caption = pressed ? 'Listeden çıkar' : '+ Karşılaştır';
@@ -131,8 +141,8 @@
         }
       };
     }
-    for (const element of document.querySelectorAll('.' + marker)) {
-      if (!active.has(element.parentElement)) element.remove();
+    for (const element of document.querySelectorAll('.' + marker + ', .' + compareMarker)) {
+      if (!active.has(element)) element.remove();
     }
   }
 
@@ -167,8 +177,10 @@
   }
   update();
   new MutationObserver(records => {
-    if (records.every(record => (record.target.parentElement || record.target).closest?.('.' + marker)
-      || record.target.closest?.('.' + marker))) return;
+    if (records.every(record => {
+      const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+      return target?.closest('.' + marker + ', .' + compareMarker);
+    })) return;
     scheduleUpdate();
   }).observe(table.parentElement, { childList: true, subtree: true, characterData: true });
 })();

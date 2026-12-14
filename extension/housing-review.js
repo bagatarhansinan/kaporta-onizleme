@@ -1,9 +1,10 @@
 (() => {
   const listing = /^\/ilan\/emlak-konut-(satilik|kiralik)-[^/]+-(\d+)\/detay\/?$/.exec(location.pathname);
   if (!listing) return;
-  const heading = document.querySelector('.classifiedDetailTitle h1, .classifiedDetailTitle');
-  if (!heading) return;
+  mountListingReview(heading => setupHousingReview(heading, listing));
+})();
 
+function setupHousingReview(heading, listing) {
   const names = new Map([
     ['m² (brüt)', 'Brüt alan'], ['brüt m²', 'Brüt alan'],
     ['m² (net)', 'Net alan'], ['net m²', 'Net alan'],
@@ -100,7 +101,7 @@
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'kp-ai-toggle';
-  button.textContent = 'Yapay zekâ ile değerlendir';
+  button.textContent = 'Gemini ile incele';
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', 'kp-housing-review');
   const panel = document.createElement('section');
@@ -109,7 +110,6 @@
   panel.hidden = true;
   panel.setAttribute('aria-live', 'polite');
   controls.append(compare, button);
-  heading.after(controls, panel);
 
   function addLine(tag, text) {
     const node = document.createElement(tag);
@@ -121,7 +121,7 @@
   button.addEventListener('click', async () => {
     panel.hidden = !panel.hidden;
     button.setAttribute('aria-expanded', String(!panel.hidden));
-    button.textContent = panel.hidden ? 'Yapay zekâ ile değerlendir' : 'Değerlendirmeyi kapat';
+    button.textContent = panel.hidden ? 'Gemini ile incele' : 'Değerlendirmeyi kapat';
     if (panel.hidden || completed) return;
 
     panel.replaceChildren();
@@ -149,4 +149,5 @@
       button.disabled = false;
     }
   });
-})();
+  return [controls, panel];
+}

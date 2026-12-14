@@ -1,8 +1,9 @@
 (() => {
   if (!/^\/ilan\/vasita-(otomobil|arazi-suv-pickup)-[^/]+\/detay\/?$/.test(location.pathname)) return;
-  const heading = document.querySelector('.classifiedDetailTitle h1, .classifiedDetailTitle');
-  if (!heading) return;
+  mountListingReview(setupVehicleReview);
+})();
 
+function setupVehicleReview(heading) {
   let listingFields = {};
   function field(name) {
     if (listingFields[name]) return listingFields[name];
@@ -64,17 +65,15 @@
   yearInput.setAttribute('aria-label', 'Aracın model yılı');
   yearInput.hidden = true;
   controls.append(button, yearInput, status);
-  heading.after(controls);
 
   const aiButton = document.createElement('button');
   aiButton.type = 'button';
   aiButton.classList.add('kp-ai-toggle');
-  aiButton.textContent = 'Yapay zekâ ile yorumla';
+  aiButton.textContent = 'Gemini ile incele';
   button.after(aiButton);
   const aiPanel = document.createElement('section');
   aiPanel.className = 'kp-ai';
   aiPanel.hidden = true;
-  controls.after(aiPanel);
   aiPanel.setAttribute('aria-live', 'polite');
   aiPanel.id = 'kp-gemini-result';
   aiButton.setAttribute('aria-controls', aiPanel.id);
@@ -119,7 +118,7 @@
   aiButton.addEventListener('click', async () => {
     aiPanel.hidden = !aiPanel.hidden;
     aiButton.setAttribute('aria-expanded', String(!aiPanel.hidden));
-    aiButton.textContent = aiPanel.hidden ? 'Yapay zekâ ile yorumla' : 'Yorumu kapat';
+    aiButton.textContent = aiPanel.hidden ? 'Gemini ile incele' : 'Yorumu kapat';
     if (aiPanel.hidden || completed) return;
     aiButton.disabled = true;
     aiPanel.replaceChildren();
@@ -299,4 +298,5 @@
   });
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', 'kp-review-player');
-})();
+  return [controls, aiPanel];
+}

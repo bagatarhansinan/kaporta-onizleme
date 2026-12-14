@@ -21,7 +21,7 @@ Sahibinden.com araç ve konut ilanları için karşılaştırma ve yapay zekâ d
 5. **Eklentiyi yükle:** Sol üstteki **Paketlenmemiş öğe yükle (Load unpacked)** butonuna tıkla (**Uzantı paketle** değil).
 6. **`extension` klasörünü seç:** Çıkardığın klasörün içindeki **`extension`** alt klasörünü (içinde `manifest.json` bulunan klasör) seçip **Klasör Seç** de.
    > Üst klasörü (`kaporta-onizleme-main`) veya `.zip` dosyasını seçersen *"Manifest dosyası eksik veya okunamıyor"* hatası alırsın. Mutlaka içindeki **`extension`** klasörünü seç.
-7. **Kullan:** `sahibinden.com` otomobil/SUV arama sonuçlarında ilan başlıklarının üzerine gelerek kaporta önizlemesini, ilan detayında ise **Videolu incelemeyi gör** ve **Yapay zekâ ile yorumla** butonlarını kullanabilirsin.
+7. **Kullan:** `sahibinden.com` otomobil/SUV arama sonuçlarında ilan başlıklarının üzerine gelerek kaporta önizlemesini, ilan detayında ise **Videolu incelemeyi gör** ve **Gemini ile incele** butonlarını kullanabilirsin.
 
 ## Güncelleme
 1. Yeni sürümün ZIP dosyasını indirip mevcut klasörün üzerine çıkar.
@@ -35,6 +35,6 @@ Veri beslemesi `{"period":"YYYY-MM","unit":"TRY/gross-m2","rows":[{"city":"İl",
 
 ## Gemini kurulumu
 
-Uzantı menüsünde **Gemini API anahtarı** bağlantısını aç. [Google AI Studio](https://aistudio.google.com/apikey) üzerinden kendi anahtarını oluşturup **Test et ve kaydet** düğmesine bas. Test, ilan göndermeden model erişimini kontrol eder. Ardından ilana veya karşılaştırmaya dönüp işlemi tekrar başlat.
+Uzantı menüsünde **Gemini API anahtarı** bağlantısını aç. [Google AI Studio](https://aistudio.google.com/apikey) üzerinden kendi anahtarını oluşturup **Test et, kaydet ve etkinleştir** düğmesine bas. Test, ilan göndermeden model erişimini kontrol eder. Ardından ilana veya karşılaştırmaya dönüp işlemi tekrar başlat.
 
 Anahtar yalnızca tarayıcı oturumunda tutulur ve ayarlardan silinebilir. Tarayıcı yeniden başlatıldığında veya uzantı yeniden yüklendiğinde tekrar girilmesi gerekir. Yapay zekâ işlemleri doğrudan Google'a gider. Seçilen ilan alanları ve araç incelemesinde satıcı açıklaması paylaşılır. Kullanıcının Google projesinin kota ve ücretleri geçerlidir. Ortak anahtara otomatik geçiş yoktur. Yıllık gider verileri ve konut endeksi ayrı servisleri kullanmaya devam eder.

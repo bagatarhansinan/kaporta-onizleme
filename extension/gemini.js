@@ -23,9 +23,10 @@ save.addEventListener('click', async () => {
   try {
     const reply = await chrome.runtime.sendMessage({ type: 'test-gemini-key', key });
     if (!reply?.ok) return show(reply?.error || 'Anahtar doğrulanamadı.', true);
+    await chrome.storage.local.set({ ai: true });
     await chrome.storage.session.set({ geminiKey: key });
     input.value = '';
-    show('Bağlantı başarılı. Anahtar kaydedildi. İlana dönüp işlemi tekrar başlatabilirsin.');
+    show('Gemini etkinleştirildi. İlan detayında “Gemini ile incele”ye tıkla. Düğme görünmezse ilanı yenile.');
   } catch {
     show('Anahtar kaydedilemedi. Sayfayı yenileyip tekrar dene.', true);
   } finally {

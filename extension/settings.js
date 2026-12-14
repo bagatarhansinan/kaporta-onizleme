@@ -13,6 +13,24 @@ const kaportaSettings = (() => {
   return { disabled: key => document.documentElement.hasAttribute('data-kp-no-' + key) };
 })();
 
+function mountListingReview(setup) {
+  const path = location.pathname;
+  let controls, panel;
+  function mount() {
+    if (location.pathname !== path || (controls?.isConnected && panel?.isConnected)) return;
+    const title = document.querySelector('.classifiedDetailTitle') ||
+      document.querySelector('#classifiedDetail h1, .classifiedDetail h1, main h1, h1[itemprop="name"]') ||
+      (document.querySelector('.classifiedInfoList') && document.querySelector('h1'));
+    if (!title) return;
+    if (!controls) [controls, panel] = setup(title);
+    title.after(controls, panel);
+  }
+  mount();
+  const observer = new MutationObserver(mount);
+  observer.observe(document.body, { childList: true, subtree: true });
+  setTimeout(() => observer.disconnect(), 30000);
+}
+
 function parseKaportaUrl(value) {
   try {
     return new URL(value, location.href);

@@ -2,6 +2,8 @@
 
 Sahibinden.com araç ve konut ilanları için karşılaştırma ve yapay zekâ destekli değerlendirme sunan Chrome eklentisi.
 
+Uzantı ve bağımsız veri servisi [MIT lisanslıdır](LICENSE). Uzantı doğrudan kaynak klasöründen çalışır. Derleme, geliştirici hesabı veya ortak API anahtarı gerekmez. [Kendi veri servisini çalıştır](service/README.md) · [Katkı rehberi](CONTRIBUTING.md)
+
 ## Özellikler
 - **Kaporta önizleme:** Arama sonuçlarında ilan başlığının üzerine gelince kaporta şeması, renk göstergesi (`B / LB / D`) ve ağır hasar kaydını gösterir.
 - **Konut karşılaştırması:** Satılık ve kiralık konutları yan yana gösterir. Satılık konutun brüt metrekare fiyatını, açılan ilanın **Emlak Endeksi** sekmesinden okunan TL ortalamasıyla karşılaştırır.
@@ -38,3 +40,9 @@ Veri beslemesi `{"period":"YYYY-MM","unit":"TRY/gross-m2","rows":[{"city":"İl",
 Uzantı menüsünde **Gemini API anahtarı** bağlantısını aç. [Google AI Studio](https://aistudio.google.com/apikey) üzerinden kendi anahtarını oluşturup **Test et, kaydet ve etkinleştir** düğmesine bas. Test, ilan göndermeden model erişimini kontrol eder. Ardından ilana veya karşılaştırmaya dönüp işlemi tekrar başlat.
 
 Anahtar yalnızca tarayıcı oturumunda tutulur ve ayarlardan silinebilir. Tarayıcı yeniden başlatıldığında veya uzantı yeniden yüklendiğinde tekrar girilmesi gerekir. Yapay zekâ işlemleri doğrudan Google'a gider. Seçilen ilan alanları ve araç incelemesinde satıcı açıklaması paylaşılır. Kullanıcının Google projesinin kota ve ücretleri geçerlidir. Ortak anahtara otomatik geçiş yoktur. Yıllık gider verileri ve konut endeksi ayrı servisleri kullanmaya devam eder.
+
+## Lisans ve kapsam
+
+Özgün proje kodunu [MIT lisansı](LICENSE) kapsamında kullanabilir, değiştirebilir ve dağıtabilirsin. Kopyalarında telif ve lisans bildirimini koru. Bu izin üçüncü tarafların marka, logo, ilan, video ve veri setleri üzerindeki haklarını kapsamaz. Proje bağımsızdır.
+
+Depoda uzantının kaynak kodu ve isteğe bağlı yerel veri sunucusu bulunur. Üretim sunucusunun özel dağıtım dosyaları, anahtarları ve veri setleri depoda bulunmaz. Gemini için Google'a, video eşleştirmesi için andcetin.com'a ve oynatma için YouTube'a erişim gerekir. İlan özellikleri Sahibinden sayfalarına bağlıdır.

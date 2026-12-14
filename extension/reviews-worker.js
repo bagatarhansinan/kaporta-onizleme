@@ -1,3 +1,4 @@
+const DATA_SERVICE = 'https://arac-api.bagatarhan.com.tr';
 let catalog;
 let cachedRates;
 let cachedRatesAt = 0;
@@ -16,7 +17,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (!trusted || !Array.isArray(regions) || !regions.length || regions.length > 50 ||
       regions.some(place => !Array.isArray(place) || place.length !== 2 ||
         place.some(name => typeof name !== 'string' || name.length > 60))) return;
-  fetch('https://arac-api.bagatarhan.com.tr/housing-index', {
+  fetch(DATA_SERVICE + '/housing-index', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ regions }), signal: AbortSignal.timeout(8000)
   }).then(async response => reply(response.ok ? await response.json() : null))
@@ -173,7 +174,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     reply({ rates: cachedRates });
     return;
   }
-  fetch('https://arac-api.bagatarhan.com.tr/rates', {
+  fetch(DATA_SERVICE + '/rates', {
     signal: AbortSignal.timeout(8000)
   }).then(async r => {
     if (!r.ok) return reply({ rates: null });

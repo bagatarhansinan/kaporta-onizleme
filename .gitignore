@@ -14,3 +14,15 @@ review-api/
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Local tools, unpublished data and distribution artifacts
+*.zip
+.dev.vars.*
+!.dev.vars.example
+service/data.json
+.agents/
+.claude/
+.gemini/
+AGENTS.md
+CLAUDE.md
+GEMINI.md

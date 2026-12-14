@@ -8,6 +8,22 @@ function isTrustedListingSender(sender) {
   return sender?.frameId === 0 && SAHIBINDEN_DETAIL_RE.test(sender.url || '');
 }
 
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message?.type !== 'get-housing-index') return;
+  const trusted = sender?.id === chrome.runtime.id && sender.frameId === 0 &&
+    (/^https:\/\/(?:www\.)?sahibinden\.com\//.test(sender.url || '') || sender.url === chrome.runtime.getURL('housing.html'));
+  const regions = message.regions;
+  if (!trusted || !Array.isArray(regions) || !regions.length || regions.length > 50 ||
+      regions.some(place => !Array.isArray(place) || place.length !== 2 ||
+        place.some(name => typeof name !== 'string' || name.length > 60))) return;
+  fetch('https://arac-api.bagatarhan.com.tr/housing-index', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ regions }), signal: AbortSignal.timeout(8000)
+  }).then(async response => reply(response.ok ? await response.json() : null))
+    .catch(() => reply(null));
+  return true;
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   let path;
   let payload;

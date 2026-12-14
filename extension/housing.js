@@ -233,12 +233,13 @@ async function render() {
     return Number.isFinite(value) ? money(value) + '/m²' + (renting ? '/ay' : '') : 'Hesaplanamadı';
   }, { metric: true, rank: home => unitPrice(home, 'area') });
   if (!renting) {
+    kaportaHousingIndex.refreshRegions(entries.map(([, home]) => home.indexRegion), key => records[key]);
     const assessment = home => {
       const listing = kaportaHousingIndex.listingUrl(home.url);
       if (!listing) return null;
       const value = unitPrice(home, 'grossArea');
-      return kaportaHousingIndex.compare(value, records[kaportaHousingIndex.prefix + listing.id]) ||
-        kaportaHousingIndex.compare(value, records[home.indexRegion]);
+      return kaportaHousingIndex.compare(value,
+        kaportaHousingIndex.referenceFor(key => records[key], listing.id, home.indexRegion));
     };
     addRow('Emlak Endeksi', home => assessment(home)?.label ||
       (unitPrice(home, 'grossArea') ? 'Endeks verisi yok' : 'Brüt alan ve fiyat gerekli'), {

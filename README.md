@@ -26,3 +26,9 @@ Sahibinden.com araç ve konut ilanları için karşılaştırma ve yapay zekâ d
 ## Güncelleme
 1. Yeni sürümün ZIP dosyasını indirip mevcut klasörün üzerine çıkar.
 2. `chrome://extensions` sayfasında **SSahibinden** kartındaki yenile simgesine tıkla.
+
+## Otomatik ilçe endeksi
+
+Cloudflare Worker, lisanslı bir sağlayıcı için `HOUSING_INDEX_FEED_URL` (HTTPS JSON) ve `HOUSING_INDEX_SOURCE` (ekranda gösterilecek kaynak adı) tanımlandığında toplu ilçe sorgularını yanıtlar. Sağlayıcı erişim belirteci gerekiyorsa `HOUSING_INDEX_FEED_TOKEN` Worker secret olarak eklenir.
+
+Veri beslemesi `{"period":"YYYY-MM","unit":"TRY/gross-m2","rows":[{"city":"İl","district":"İlçe","price":12345}]}` yapısında aylık satılık konut referansı vermelidir. Uzantı yalnızca il ve ilçe adlarını gönderir. Sağlayıcı yapılandırılmadığında ilanlardan daha önce okunan referanslar kullanılabilir.

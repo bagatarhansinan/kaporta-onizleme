@@ -97,13 +97,16 @@
     const listings = [...tables].flatMap(readTable);
     const active = new Set();
     for (const { cell, link, basis, value, monthly, id, home } of listings) {
-      const comparison = monthly ? null : kaportaHousingIndex.compare(value, references.get(indexPrefix + id)) ||
-        kaportaHousingIndex.compare(value, references.get(home.indexRegion));
+      const comparison = monthly ? null : kaportaHousingIndex.compare(value,
+        kaportaHousingIndex.referenceFor(key => references.get(key), id, home.indexRegion));
       if (cell) renderUnitPrice(cell, basis, value, monthly, comparison, active);
       renderCompareButton(link, id, home, active);
     }
     for (const element of document.querySelectorAll('.' + marker + ', .' + compareMarker)) {
       if (!active.has(element)) element.remove();
+    }
+    if (!loadingSelection) {
+      kaportaHousingIndex.refreshRegions(listings.map(({ home }) => home.indexRegion), key => references.get(key));
     }
   }
 
@@ -170,7 +173,7 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     for (const [key, change] of Object.entries(changes)) {
-      if (key.startsWith(indexPrefix)) {
+      if (key.startsWith(indexPrefix) || key === kaportaHousingIndex.cooldownKey) {
         if (loadingSelection) changesSinceLoad.add(key);
         if (change.newValue) references.set(key, change.newValue);
         else references.delete(key);
@@ -187,7 +190,7 @@
     for (const [key, value] of Object.entries(records)) {
       if (changesSinceLoad.has(key)) continue;
       if (key.startsWith('housing:listing:')) selected.add(key);
-      if (key.startsWith(indexPrefix)) references.set(key, value);
+      if (key.startsWith(indexPrefix) || key === kaportaHousingIndex.cooldownKey) references.set(key, value);
     }
     scheduleUpdate();
   }).catch(() => {}).finally(() => {

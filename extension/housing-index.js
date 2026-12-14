@@ -3,6 +3,10 @@ const kaportaHousingIndex = (() => {
   const format = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
   const expiry = 30 * 24 * 60 * 60 * 1000;
   const heading = 'satılık konut metrekare fiyatı';
+  const regionPrefix = prefix + 'region:';
+  const remotePrefix = prefix + 'feed:';
+  const requested = new Map();
+  const cooldownKey = 'housing-feed-retry-after';
   const detailPath = /^\/ilan\/emlak-konut-satilik-[^/]+-(\d+)\/detay\/?$/;
 
   function listingUrl(href) {
@@ -22,14 +26,60 @@ const kaportaHousingIndex = (() => {
     const ratio = value / reference.price;
     return {
       label: ratio < .85 ? 'Ucuz' : ratio > 1.15 ? 'Pahalı' : 'Orta',
-      description: 'Emlak Endeksi · ' + reference.period + ' · ' + format.format(reference.price) + ' TL/m² (±%15)'
+      description: (reference.source || 'Emlak Endeksi') + ' · ' + reference.period + ' · ' +
+        format.format(reference.price) + ' TL/m² (±%15)'
     };
   }
 
   function regionKey(city, district) {
     const normalize = name => name?.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
     const place = [normalize(city), normalize(district)];
-    return place.every(Boolean) ? prefix + 'region:' + JSON.stringify(place) : '';
+    return place.every(Boolean) ? regionPrefix + JSON.stringify(place) : '';
+  }
+
+  function referenceFor(read, listingId, region) {
+    const references = [listingId && read(prefix + listingId), region && read(region),
+      region?.startsWith(regionPrefix) && read(remotePrefix + region.slice(regionPrefix.length))];
+    return references.filter(reference => reference && reference.price > 0 &&
+      Number.isFinite(reference.savedAt) && Date.now() - reference.savedAt <= expiry)
+      .sort((first, second) => second.savedAt - first.savedAt)[0];
+  }
+
+  async function refreshRegions(keys, read) {
+    const now = Date.now();
+    if (read(cooldownKey) > now) return;
+    const regions = [];
+    for (const key of new Set(keys)) {
+      if (!key?.startsWith(regionPrefix) || requested.get(key) > now) continue;
+      const suffix = key.slice(regionPrefix.length);
+      if (read(remotePrefix + suffix)?.savedAt > now - 6 * 60 * 60 * 1000) continue;
+      let place;
+      try { place = JSON.parse(suffix); } catch { continue; }
+      if (!Array.isArray(place) || place.length !== 2 ||
+          !place.every(name => typeof name === 'string' && /^[\p{L}\p{M} .'-]{1,60}$/u.test(name))) continue;
+      requested.set(key, now + 30 * 60 * 1000);
+      regions.push(place);
+      if (regions.length === 50) break;
+    }
+    if (!regions.length) return;
+    try {
+      const response = await chrome.runtime.sendMessage({ type: 'get-housing-index', regions });
+      if (!Array.isArray(response?.rows)) {
+        await chrome.storage.local.set({ [cooldownKey]: now + 30 * 60 * 1000 });
+        return;
+      }
+      const allowed = new Set(regions.map(place => JSON.stringify(place)));
+      const records = {};
+      for (const item of response.rows) {
+        const suffix = JSON.stringify(item?.place);
+        if (!allowed.has(suffix) || !Number.isFinite(item.price) || item.price <= 0 ||
+            !/^20\d{2}-(?:0[1-9]|1[0-2])$/.test(item.period) || typeof item.source !== 'string' || !item.source.trim()) continue;
+        records[remotePrefix + suffix] = { price: item.price, period: item.period, source: item.source, savedAt: now };
+      }
+      if (Object.keys(records).length) await chrome.storage.local.set(records);
+    } catch {
+      // Existing reference values remain available during a network failure.
+    }
   }
 
   function breadcrumbRegion() {
@@ -124,5 +174,5 @@ const kaportaHousingIndex = (() => {
     read();
   }
 
-  return { prefix, compare, listingUrl, regionKey, breadcrumbRegion };
+  return { prefix, compare, listingUrl, regionKey, breadcrumbRegion, referenceFor, refreshRegions, cooldownKey };
 })();

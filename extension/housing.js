@@ -280,20 +280,16 @@ aiButton.addEventListener('click', async () => {
   aiStatus.textContent = 'Konutlar değerlendiriliyor…';
   let message = '';
   try {
-    const response = await fetch('https://arac-api.bagatarhan.com.tr/housing-compare', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: request.type, homes: request.homes }),
-      signal: AbortSignal.timeout(35000)
+    const result = await chrome.runtime.sendMessage({
+      type: 'gemini-housing-compare', listingType: request.type, homes: request.homes
     });
-    const result = await response.json().catch(() => null);
-    if (!response.ok || !Array.isArray(result?.scores)) {
+    if (!Array.isArray(result?.scores)) {
       throw new Error(result?.error || 'Konut karşılaştırması şu anda yapılamıyor.');
     }
     aiResult = {
       key: request.key,
       scores: new Map(result.scores.map(item => [request.ids[item.index - 1], item])),
-      summary: [result.summary, Number.isInteger(result.remaining) ? 'Kalan günlük hak: ' + result.remaining : ''].filter(Boolean).join(' ')
+      summary: result.summary
     };
   } catch (error) {
     message = error.name === 'TimeoutError' ? 'Karşılaştırma zaman aşımına uğradı. Tekrar dene.' : error.message;

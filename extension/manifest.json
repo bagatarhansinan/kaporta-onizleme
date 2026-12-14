@@ -11,7 +11,9 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
+  "options_page": "gemini.html",
   "host_permissions": [
+    "https://generativelanguage.googleapis.com/*",
     "https://www.sahibinden.com/*",
     "https://sahibinden.com/*",
     "https://andcetin.com/*",

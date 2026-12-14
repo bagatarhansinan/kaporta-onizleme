@@ -140,7 +140,6 @@
         const isHeading = /^#{1,6}\s|^\*\*[^*]+\*\*:?$/.test(line);
         addLine(isHeading ? 'h4' : 'p', line.replace(/^#+\s*/, '').replace(/\*\*/g, ''));
       }
-      if (Number.isInteger(result.remaining)) addLine('footer', 'Kalan günlük hak: ' + result.remaining);
       completed = true;
     } catch (error) {
       panel.replaceChildren();

@@ -351,7 +351,7 @@ function createScoreDetails(score) {
   return details;
 }
 
-function renderComparisonResult(reviewText, remaining, entries, key) {
+function renderComparisonResult(reviewText, entries, key) {
   if (key !== comparisonKey(latestEntries)) {
     hideComparison();
     return;
@@ -362,7 +362,6 @@ function renderComparisonResult(reviewText, remaining, entries, key) {
   lastComparisonKey = key;
   const messages = [];
   if (scores.size < entries.length) messages.push('Bazı ilanlar için puan alınamadı.');
-  if (Number.isInteger(remaining)) messages.push('Kalan günlük hak: ' + remaining);
   aiPanel.textContent = messages.join(' ');
   return render();
 }
@@ -395,11 +394,11 @@ aiButton.addEventListener('click', async () => {
     return;
   }
 
-  // Check session cache first to avoid burning daily quota on refresh
+  // Check session cache first to avoid burning Gemini quota on refresh
   try {
     const cached = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
     if (cached && cached.key === key && cached.review) {
-      await renderComparisonResult(cached.review, cached.remaining, entries, key);
+      await renderComparisonResult(cached.review, entries, key);
       return;
     }
   } catch { /* Ignore storage errors. */ }
@@ -417,20 +416,12 @@ aiButton.addEventListener('click', async () => {
   aiPanel.append(head, loading);
 
   try {
-    const response = await fetch('https://arac-api.bagatarhan.com.tr/compare', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ facts }),
-      signal: AbortSignal.timeout(35000)
-    });
-    const result = await response.json().catch(() => null);
-    if (!response.ok || !result?.review) {
-      throw new Error(result?.error || `Karşılaştırma servisi hata verdi (HTTP ${response.status}).`);
-    }
-    await renderComparisonResult(result.review, result.remaining, entries, key);
+    const result = await chrome.runtime.sendMessage({ type: 'gemini-compare', facts });
+    if (!result?.review) throw new Error(result?.error || 'Karşılaştırma yapılamadı.');
+    await renderComparisonResult(result.review, entries, key);
     try {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-        key, review: result.review, remaining: result.remaining
+        key, review: result.review
       }));
     } catch { /* Ignore storage errors. */ }
   } catch (error) {

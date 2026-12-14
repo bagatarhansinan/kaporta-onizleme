@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gemini ayarları · SSahibinden</title>
+  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="gemini.css">
+</head>
+<body>
+  <header><img src="icons/icon48.png" alt="" width="36" height="36"><strong>SSahibinden</strong></header>
+  <main>
+    <h1>Gemini ayarları</h1>
+    <p>Araç ve konut yorumları ile yapay zekâ karşılaştırmaları için kendi anahtarını kullan. Diğer özellikler anahtarsız çalışır.</p>
+    <a class="support-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio’dan anahtar al ↗</a>
+    <label for="key">Gemini API anahtarı</label>
+    <input type="password" id="key" autocomplete="off" maxlength="512" spellcheck="false" placeholder="Anahtarını buraya yapıştır" aria-describedby="privacy">
+    <p id="privacy">Anahtar yalnızca bu tarayıcı oturumunda tutulur. Tarayıcıyı yeniden başlatınca tekrar girmen gerekir.</p>
+    <p>İnceleme başlattığında ilan alanları ve araç yorumunda satıcı açıklaması doğrudan Google’a gönderilir. Google projenin kotası ve varsa ücretleri geçerlidir.</p>
+    <div>
+      <button id="save">Test et ve kaydet</button>
+      <button id="remove" disabled>Anahtarı sil</button>
+    </div>
+    <p role="status" id="result"></p>
+  </main>
+  <script src="gemini.js"></script>
+</body>
+</html>

@@ -150,7 +150,6 @@
       if (!result?.review) throw new Error(result?.error || 'İnceleme servisine ulaşılamadı.');
       displayReview(result.review);
       showAnnualCosts(ratesReply?.rates || null);
-      if (Number.isInteger(result.remaining)) addLine('footer', 'Kalan günlük hak: ' + result.remaining);
       completed = true;
     } catch (error) {
       aiPanel.replaceChildren();

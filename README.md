@@ -32,3 +32,9 @@ Sahibinden.com araç ve konut ilanları için karşılaştırma ve yapay zekâ d
 Cloudflare Worker, lisanslı bir sağlayıcı için `HOUSING_INDEX_FEED_URL` (HTTPS JSON) ve `HOUSING_INDEX_SOURCE` (ekranda gösterilecek kaynak adı) tanımlandığında toplu ilçe sorgularını yanıtlar. Sağlayıcı erişim belirteci gerekiyorsa `HOUSING_INDEX_FEED_TOKEN` Worker secret olarak eklenir.
 
 Veri beslemesi `{"period":"YYYY-MM","unit":"TRY/gross-m2","rows":[{"city":"İl","district":"İlçe","price":12345}]}` yapısında aylık satılık konut referansı vermelidir. Uzantı yalnızca il ve ilçe adlarını gönderir. Sağlayıcı yapılandırılmadığında ilanlardan daha önce okunan referanslar kullanılabilir.
+
+## Gemini kurulumu
+
+Uzantı menüsünde **Gemini API anahtarı** bağlantısını aç. [Google AI Studio](https://aistudio.google.com/apikey) üzerinden kendi anahtarını oluşturup **Test et ve kaydet** düğmesine bas. Test, ilan göndermeden model erişimini kontrol eder. Ardından ilana veya karşılaştırmaya dönüp işlemi tekrar başlat.
+
+Anahtar yalnızca tarayıcı oturumunda tutulur ve ayarlardan silinebilir. Tarayıcı yeniden başlatıldığında veya uzantı yeniden yüklendiğinde tekrar girilmesi gerekir. Yapay zekâ işlemleri doğrudan Google'a gider. Seçilen ilan alanları ve araç incelemesinde satıcı açıklaması paylaşılır. Kullanıcının Google projesinin kota ve ücretleri geçerlidir. Ortak anahtara otomatik geçiş yoktur. Yıllık gider verileri ve konut endeksi ayrı servisleri kullanmaya devam eder.

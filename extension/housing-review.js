@@ -74,7 +74,10 @@ function setupHousingReview(heading, listing) {
     updateCompare(home);
     if (!home) return;
     const missing = Object.entries(detailValues()).filter(([field]) => home[field] == null || home[field] === '');
-    if (missing.length) await storage.set({ [key]: { ...home, ...Object.fromEntries(missing) } });
+    const check = kaportaSettings.disabled('checks') ? null : listingCheck.snapshot(collectFields());
+    if (missing.length || JSON.stringify(check) !== JSON.stringify(home.check)) {
+      await storage.set({ [key]: { ...home, check, ...Object.fromEntries(missing) } });
+    }
   }).catch(() => {});
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes[key]) updateCompare(changes[key].newValue);
@@ -90,6 +93,7 @@ function setupHousingReview(heading, listing) {
           title: listingTitle(heading),
           type: listing[1] === 'kiralik' ? 'rent' : 'sale',
           url: location.origin + location.pathname,
+          check: kaportaSettings.disabled('checks') ? null : listingCheck.snapshot(collectFields()),
           ...detailValues()
         };
         await storage.set({ [key]: home });

@@ -1,5 +1,5 @@
 const kaportaSettings = (() => {
-  const keys = ['preview', 'video', 'ai'];
+  const keys = ['preview', 'video', 'ai', 'checks'];
   function apply(key, enabled) {
     document.documentElement.toggleAttribute('data-kp-no-' + key, enabled === false);
   }

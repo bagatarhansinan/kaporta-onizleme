@@ -47,3 +47,9 @@ Anahtar yalnızca tarayıcı oturumunda tutulur ve ayarlardan silinebilir. Taray
 Özgün proje kodunu [MIT lisansı](LICENSE) kapsamında kullanabilir, değiştirebilir ve dağıtabilirsin. Kopyalarında telif ve lisans bildirimini koru. Bu izin üçüncü tarafların marka, logo, ilan, video ve veri setleri üzerindeki haklarını kapsamaz. Proje bağımsızdır.
 
 Depoda uzantının kaynak kodu ve isteğe bağlı yerel veri sunucusu bulunur. Üretim sunucusunun özel dağıtım dosyaları, anahtarları ve veri setleri depoda bulunmaz. Gemini için Google'a, video eşleştirmesi için andcetin.com'a ve oynatma için YouTube'a erişim gerekir. İlan özellikleri Sahibinden sayfalarına bağlıdır.
+
+## Karşılaştırma ekranı · 0.3.0
+
+Araç ve konut sekmelerinde **Referans seç** ile fiyat ve özellik farklarını görebilirsin. **Karar özeti** kayıtlı değerleri tarayıcıda karşılaştırır. Eksik tutarlar hesaba katılmaz. Araçlarda **Gider gir** alanına aylık bütçeni yazarsan fiyat ve 12 aylık giderin toplamı gösterilir. Konut çizimleri temsilidir.
+
+Karşılaştırmaya kaydettiğin ilanı açtığında, ilan kontrolü etkinse tespit edilen kısa uyuşmazlıklar yerel kayda eklenir. İlanı listeden çıkardığında bu kayıtlar da silinir. Puanlama isteğe bağlıdır ve Gemini anahtarı gerektirir.

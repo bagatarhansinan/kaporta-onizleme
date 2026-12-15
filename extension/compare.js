@@ -26,12 +26,13 @@ let latestEntries = [];
 let scoresByKey = new Map();
 let comparisonPending = false;
 let lastComparisonKey = '';
-const COMPARE_LABEL = 'Yapay zekâ ile karşılaştır (1–10 puan)';
+const COMPARE_LABEL = 'Gemini ile karşılaştır';
 
 const SESSION_KEY = 'kp-last-ai-compare';
 
 function parseNumber(text, minimum = 1) {
-  if (!text) return NaN;
+  if (text == null || text === '') return NaN;
+  if (/USD|EUR|[$€]/i.test(String(text))) return NaN;
   const cleaned = String(text).replace(/[^\d.,]/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.');
   if (!/^\d+(?:\.\d+)?$/.test(cleaned)) return NaN;
   const num = Number(cleaned);
@@ -168,12 +169,14 @@ async function render() {
   renderTimer = null;
   const rawEntries = [...vehicles];
   statusCells.clear();
-  const entries = sortEntries(rawEntries, sortSelect?.value || 'added');
+
   latestEntries = rawEntries;
   const currentKey = comparisonKey(rawEntries);
   if (lastComparisonKey && lastComparisonKey !== currentKey) hideComparison();
   const showScores = !aiPanel.hidden && lastComparisonKey === currentKey;
 
+  const entries = comparisonUI.sort(sortEntries(rawEntries, sortSelect.value), showScores && scoresByKey);
+  comparisonUI.start(entries, render);
   for (const key of diagrams.keys()) if (!vehicles.has(key)) diagrams.delete(key);
 
   table.replaceChildren();
@@ -242,9 +245,9 @@ async function render() {
   }
 
   const body = table.createTBody();
-  for (const name of comparisonFields.names) {
+  for (const name of ['Fiyat', ...comparisonFields.names.filter(name => name !== 'Fiyat')]) {
     const values = entries.map(([, car]) => String(car.fields?.[name] ?? ''));
-    if (name === 'Garanti' && values.every(value => !value)) continue;
+    if (values.every(value => !value)) continue;
     if (count > 1 && differences.checked && new Set(values).size === 1) continue;
     const row = body.insertRow();
     header(row, name, 'row');
@@ -252,6 +255,7 @@ async function render() {
       showValue(row.insertCell(), name, value, entries[index][0], Boolean(bestMap[name]?.has(index)))
     );
   }
+  comparisonUI.finish(entries);
 }
 
 async function refreshSavedListings() {

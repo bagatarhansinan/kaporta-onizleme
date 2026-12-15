@@ -59,7 +59,8 @@ async function initVehicleComparison() {
         const href = url.origin + url.pathname;
         const row = anchor.closest('tr');
         const fields = comparisonFields.collect(detail ? document : null, row);
-        await chrome.storage.local.set({[key]:{ title, href, fields }});
+        const check = detail && !kaportaSettings.disabled('checks') ? listingCheck.snapshot(fields) : null;
+        await chrome.storage.local.set({[key]:{ title, href, fields, check }});
         selected.add(key);
         refresh(key);
       } catch {
@@ -84,8 +85,9 @@ async function initVehicleComparison() {
       const saved = (await store.get(key))[key];
       if (saved && selected.has(key)) {
         const details = comparisonFields.collect(document);
-        if (Object.keys(details).some(name => saved.fields?.[name] !== details[name])) {
-          await store.set({ [key]: { ...saved, fields: { ...saved.fields, ...details } } });
+        const check = kaportaSettings.disabled('checks') ? null : listingCheck.snapshot(details);
+        if (JSON.stringify(check) !== JSON.stringify(saved.check) || Object.keys(details).some(name => saved.fields?.[name] !== details[name])) {
+          await store.set({ [key]: { ...saved, check, fields: { ...saved.fields, ...details } } });
         }
       }
     }

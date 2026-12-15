@@ -1,4 +1,4 @@
-(() => {
+const listingCheck = (() => {
   const housing = /^\/ilan\/emlak-konut-(satilik|kiralik)-[^/]+-(\d+)\/detay\/?$/.exec(location.pathname);
   const vehicle = /^\/ilan\/vasita-(otomobil|arazi-suv-pickup)-[^/]+\/detay\/?$/.test(location.pathname);
   const nf = new Intl.NumberFormat('tr-TR');
@@ -53,6 +53,12 @@
     return { issues, compared };
   }
 
+  function snapshot(fields) {
+    const desc = document.querySelector('#classifiedDescription, .classifiedDescription, [itemprop="description"]:not(meta)');
+    const text = (desc?.innerText || desc?.textContent || '').slice(0,20000).toLocaleLowerCase('tr');
+    return inspect(text,fields);
+  }
+
   chrome.runtime.onMessage.addListener((msg,sender,reply) => {
     if (msg?.type !== 'listing-check' || sender.id !== chrome.runtime.id) return;
     const home = !!housing || /^\/(?:satilik|kiralik|emlak-konut)(?:-|\/|$)/.test(location.pathname) ||
@@ -64,11 +70,10 @@
     const homeFields = detail && housing ? readHousingFields(housing) : null;
     if (homeFields) result.rooms = homeFields['Oda sayısı']?.match(/^\d+\s*\+\s*\d+$/)?.[0];
     if (detail && msg.enabled) {
-      const desc = document.querySelector('#classifiedDescription, .classifiedDescription, [itemprop="description"]:not(meta)');
-      const text = (desc?.innerText || desc?.textContent || '').slice(0,20000).toLocaleLowerCase('tr');
       const fields = homeFields || comparisonFields.collect(document,null,{includeDiagram:false});
-      Object.assign(result, inspect(text,fields));
+      Object.assign(result, snapshot(fields));
     }
     reply(result);
   });
+  return { snapshot };
 })();

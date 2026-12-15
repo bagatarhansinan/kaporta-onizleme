@@ -5,8 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Konut karşılaştırması · SSahibinden</title>
   <link rel="stylesheet" href="housing.css">
+  <link rel="stylesheet" href="comparison-ui.css">
 </head>
-<body>
+<body class="housing">
+<div class="mast">
+  <div class="brand"><img src="icons/icon48.png" alt="" width="34" height="34">SSahibinden</div>
+  <nav aria-label="Karşılaştırma"><a href="compare.html">Araçlar</a><a href="housing.html" aria-current="page">Konutlar</a></nav>
+  <button id="decision" class="primary" disabled>✧ Karar özeti</button>
+</div>
+<dialog id="insight" aria-labelledby="insight-title"></dialog>
 <main>
   <h1>Konut karşılaştırması</h1>
   <div class="toolbar">
@@ -20,6 +27,7 @@
           <option value="price">En düşük fiyat</option>
           <option value="unit">En düşük brüt m² fiyatı</option>
           <option value="area">En büyük net alan</option>
+          <option value="score">En yüksek puan</option>
           <option value="entry">En düşük giriş maliyeti</option>
         </select>
       </label>
@@ -71,6 +79,6 @@
   </div>
 </main>
 <script src="housing-index.js"></script>
-<script src="housing.js"></script>
+<script src="comparison-ui.js"></script><script src="housing.js"></script>
 </body>
 </html>

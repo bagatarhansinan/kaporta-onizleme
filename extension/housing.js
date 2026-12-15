@@ -139,9 +139,11 @@ async function render() {
   sort.querySelector('[value="entry"]').disabled = !renting;
   if (!renting && sort.value === 'entry') sort.value = '';
   const saved = Object.entries(records).filter(([key, home]) => key.startsWith(prefix) && home?.type === type);
-  const entries = sortHomes(saved);
+
   currentComparison = makeComparison(saved, type);
   const scores = aiResult?.key === currentComparison.key ? aiResult.scores : null;
+  const entries = comparisonUI.sort(sortHomes(saved), scores);
+  comparisonUI.start(entries, render);
   const aiAvailable = entries.length >= 2 && entries.length <= aiLimit &&
     currentComparison.homes.every(home => home.price > 0);
   aiButton.disabled = aiPending || !aiAvailable || Boolean(scores);
@@ -261,6 +263,8 @@ async function render() {
   }
   addRow('Net alan', home => area(home.area), { rank: home => home.area, goal: 'max' });
   addRow('Brüt alan', home => area(home.grossArea), { rank: home => home.grossArea, goal: 'max' });
+  addRow('Net / brüt', home => home.area > 0 && home.grossArea > 0
+    ? '%' + areaFormat.format(100 * home.area / home.grossArea) : 'Hesaplanamadı');
   addRow('İlçe / Mahalle', home => home.location);
   addRow('Oda sayısı', home => home.rooms);
   addRow('Bina yaşı', home => home.age);
@@ -270,6 +274,7 @@ async function render() {
   addRow('Otopark', home => home.parking);
   addRow('Balkon', home => home.balcony);
   addRow('Aidat / ay', home => money(home.dues), { rank: home => home.dues });
+  comparisonUI.finish(entries);
 }
 
 aiButton.addEventListener('click', async () => {

@@ -73,7 +73,7 @@ test('Altı araç için her istek öncesi bütün depo tekrar okunmaz', async t 
   const cars = {};
   for (let i=1;i<=6;i++) cars['vehicle:'+i] = {title:'BMW '+i,href:'https://www.sahibinden.com/ilan/vasita-otomobil-bmw-'+i+'/detay',fields:{}};
   const {run,doc,stats} = page(t,'compare.html',file('compare.html'),cars);
-  run(['diagram.js','comparison-fields.js','compare.js']);
+  run(['diagram.js','comparison-fields.js','comparison-ui.js','compare.js']);
   await delay(180);
   t.diagnostic(JSON.stringify(stats));
   assert.equal(doc.querySelectorAll('.car-status').length,6);
@@ -112,7 +112,7 @@ test('En yeni endeks ayı eski ayın geç yüklenmesiyle değişmez', t => {
 test('Konut kaydını düzenleme ekranı manuel kayıtları da açar', async t=>{
   const {run,w,doc}=page(t,'housing.html',file('housing.html'));
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
-  run(['housing-index.js','housing.js']);
+  run(['housing-index.js','comparison-ui.js','housing.js']);
   await delay(10);
   doc.querySelector('#add').click();
   assert.equal(doc.querySelector('#editor').open,true);
@@ -122,7 +122,7 @@ test('Araç kaydı güncellenirken her sonuçta depoyu baştan okumaz', async t 
   for (let i=1;i<=4;i++) cars['vehicle:'+i]={title:'BMW '+i,href:'https://www.sahibinden.com/ilan/vasita-otomobil-bmw-'+i+'/detay',fields:{}};
   const {run,doc,w,stats}=page(t,'compare.html',file('compare.html'),cars);
   w.fetch=async()=>({ok:true,headers:{get:()=> 'text/html'},text:async()=>'<ul class="classifiedInfoList"><li><strong>KM</strong><span>42.000</span></li></ul>'});
-  run(['diagram.js','comparison-fields.js','compare.js']);
+  run(['diagram.js','comparison-fields.js','comparison-ui.js','compare.js']);
   await delay(240);
   t.diagnostic(JSON.stringify(stats));
   assert.equal(stats.writes,4);
@@ -180,4 +180,35 @@ test('Konut kontrolü net alan, brüt alan ve bina yaşını ayırır',t=>{
   assert.equal(result.home,true);
   assert.equal(result.compared,3);
   assert.deepEqual(Array.from(result.issues,x=>x.label),['Net alan','Bina yaşı']);
+});
+test('Referans sıralamayla değişmez ve gideri eksik araca toplam yazılmaz', async t=>{
+  const data={
+    'vehicle:1':{title:'A',href:'https://www.sahibinden.com/ilan/vasita-otomobil-a-1/detay',fields:{Fiyat:'1.850.000 TL',KM:'82.000'},monthly:14750},
+    'vehicle:2':{title:'B',href:'https://www.sahibinden.com/ilan/vasita-otomobil-b-2/detay',fields:{Fiyat:'1.780.000 TL',KM:'118.000'}}
+  };
+  const {run,w,doc}=page(t,'compare.html',file('compare.html'),data);
+  run(['diagram.js','comparison-fields.js','comparison-ui.js','compare.js']);
+  await delay(40);
+  assert.match(doc.querySelector('table').textContent,/−70\.000 TL/);
+  assert.match(doc.querySelector('table').textContent,/2\.027\.000 TL/);
+  assert.match(doc.querySelector('table').textContent,/Hesaplanamadı/);
+  doc.querySelectorAll('.pin')[1].click();
+  const s=doc.querySelector('#sort');
+  s.value='price';
+  s.dispatchEvent(new w.Event('change'));
+  assert.equal(doc.querySelector('thead .reference a').textContent,'B');
+  assert.match(doc.querySelector('table').textContent,/\+70\.000 TL/);
+  assert.equal(doc.querySelector('table img'),null);
+});
+test('Konut karşılaştırmasında net alan ve m² farkı doğru hesaplanır', async t=>{
+  const {run,doc}=page(t,'housing.html',file('housing.html'),{
+    'housing:1':{type:'sale',title:'A',price:3600000,area:120,grossArea:150},
+    'housing:2':{type:'sale',title:'B',price:3240000,area:96,grossArea:120}
+  });
+  run(['housing-index.js','comparison-ui.js','housing.js']);
+  await delay(30);
+  assert.match(doc.querySelector('table').textContent,/−24 m²/);
+  assert.match(doc.querySelector('table').textContent,/\+3\.750 TL/);
+  assert.match(doc.querySelector('table').textContent,/%80/);
+  assert.equal(doc.querySelectorAll('.building').length,2);
 });

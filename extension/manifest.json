@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SSahibinden",
-  "version": "0.2.56",
+  "version": "0.3.0",
   "permissions": ["storage"],
   "description": "Araç kaporta önizlemesi, araç ve konut karşılaştırması ve yapay zekâ destekli ilan değerlendirmesi.",
   "update_url": "https://arac-api.bagatarhan.com.tr/updates.xml",
@@ -56,13 +56,13 @@
         "settings.js",
         "diagram.js",
         "comparison-fields.js",
+        "listing-check.js",
         "compare-listings.js",
         "preview.js",
         "reviews.js",
         "housing-index.js",
         "housing-listings.js",
-        "housing-review.js",
-        "listing-check.js"
+        "housing-review.js"
       ]
     }
   ],

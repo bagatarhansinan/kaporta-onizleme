@@ -4,15 +4,23 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Araç karşılaştırması · SSahibinden</title>
   <link rel="stylesheet" href="preview.css"><link rel="stylesheet" href="compare.css">
+  <link rel="stylesheet" href="comparison-ui.css">
 </head>
-<body><main>
+<body class="compare">
+<div class="mast">
+  <div class="brand"><img src="icons/icon48.png" alt="" width="34" height="34">SSahibinden</div>
+  <nav aria-label="Karşılaştırma"><a href="compare.html" aria-current="page">Araçlar</a><a href="housing.html">Konutlar</a></nav>
+  <button id="decision" class="primary" disabled>✧ Karar özeti</button>
+</div>
+<dialog id="insight" aria-labelledby="insight-title"></dialog>
+<main>
   <header class="page-head">
     <div class="title-block">
       <h1>Araç karşılaştırması</h1>
       <p id="summary" role="status"></p>
     </div>
     <div class="header-actions">
-      <button type="button" id="ai-compare" class="btn-primary" disabled aria-controls="ai-result" aria-expanded="false">Yapay zekâ ile karşılaştır (1–10 puan)</button>
+      <button type="button" id="ai-compare" class="btn-primary" disabled aria-controls="ai-result" aria-expanded="false">Gemini ile karşılaştır</button>
       <label class="control-pill">
         <span>Sırala:</span>
         <select id="sort" aria-label="Araçları sırala" disabled>
@@ -20,6 +28,7 @@
           <option value="price">Fiyat (en düşük)</option>
           <option value="km">KM (en düşük)</option>
           <option value="year">Yıl (en yeni)</option>
+          <option value="score">En yüksek puan</option>
         </select>
       </label>
       <label class="control-pill"><input type="checkbox" id="diff" disabled> Yalnızca farklar</label>
@@ -32,11 +41,11 @@
   <section id="empty-state" class="empty-state" hidden>
     <h2>Henüz karşılaştırma listende araç yok</h2>
     <p>Sahibinden.com arama sonuçlarında veya ilan detayında ilan başlığının yanındaki <strong>+ Karşılaştır</strong> düğmesine tıklayarak araçları buraya ekleyebilirsin.</p>
-    <p class="empty-hint">En az 2 araç eklediğinde tablo en iyi değerleri otomatik vurgular ve yapay zekâ 1–10 arası puanlayarak karşılaştırır.</p>
+    <p class="empty-hint">En az 2 araç eklediğinde tablo en iyi değerleri otomatik vurgular ve Gemini ile puanlama yapabilirsin.</p>
   </section>
 
   <div class="scroll" id="table-wrap"><table id="cars" aria-label="Seçili araçlar"></table></div>
 </main>
-<script src="diagram.js"></script><script src="comparison-fields.js"></script><script src="compare.js"></script>
+<script src="diagram.js"></script><script src="comparison-fields.js"></script><script src="comparison-ui.js"></script><script src="compare.js"></script>
 </body>
 </html>

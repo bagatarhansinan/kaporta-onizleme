@@ -61,7 +61,8 @@
         "reviews.js",
         "housing-index.js",
         "housing-listings.js",
-        "housing-review.js"
+        "housing-review.js",
+        "listing-check.js"
       ]
     }
   ],

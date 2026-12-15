@@ -4,30 +4,51 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SSahibinden</title>
-  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="menu.css">
 </head>
 <body>
-  <header><img src="icons/icon48.png" alt="" width="36" height="36"><h1>SSahibinden</h1></header>
-  <section aria-label="Araç karşılaştırması">
-    <a href="compare.html" target="_blank" rel="noopener">Seçilen araçları karşılaştır ↗</a>
+<main id="home">
+  <header><img src="icons/icon48.png" width="34" height="34" alt=""><strong>SSahibinden</strong>
+    <button id="settings" aria-label="Ayarlar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3l1-1h4l1 3 2 1 3-.5 2 4-2 2v2l2 2-2 4-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-4 2-2v-2l-2-2 2-4 3 .5 2-1z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0"/></svg></button>
+  </header>
+  <div id="hero">
+    <div class="architecture"><h1 id="home-title">Konut<br>karşılaştırması</h1></div>
+    <button id="check" disabled>
+      <svg id="dial" aria-hidden="true" viewBox="0 0 340 194"></svg>
+      <b id="total">—</b><span id="caption">İlan aranıyor…</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+  <nav>
+    <a href="compare.html" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10l2-5h14l2 5M2 17v-5l2-2h16l2 2v5H2ZM4 17v2h2v-2m12 0v2h2v-2M5 13h2m10 0h2"/></svg><b id="cars">–</b><span>Araçları karşılaştır</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+    <a href="housing.html" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10l9-8 9 8v11h-7v-8h-4v8H3Z"/></svg><b id="homes">–</b><span>Konutları karşılaştır</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+  </nav>
+  <button id="listing" class="row" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10l2-5h14l2 5M2 17v-5l2-2h16l2 2v5H2ZM4 17v2h2v-2m12 0v2h2v-2M5 13h2m10 0h2"/></svg><span id="listing-name">Açık ilan yok</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <a class="row" href="gemini.html" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4Q11 13 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4ZM19 1v7m-3.5-3.5h7"/></svg>Gemini <span id="key-status"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+  <footer><a href="https://www.losev.org.tr/bagis" target="_blank" rel="noreferrer">♡ LÖSEV’e destek ol</a><a href="https://bagatarhan.com.tr/" target="_blank" rel="noreferrer">bagatarhan ↗</a></footer>
+</main>
+<main id="panel" hidden>
+  <header><button id="back" aria-label="Geri"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><small>SSAHİBİNDEN</small></header>
+  <section id="preferences" hidden>
+    <h2>Ayarlar</h2><p>İlanda görmek istediğin araçları seç.</p>
+    <label>İlan tutarsızlıkları<input id="checks" type="checkbox" disabled></label>
+    <label>Kaporta önizlemesi<input id="preview" type="checkbox" disabled></label>
+    <label>Videolu inceleme<input id="video" type="checkbox" disabled></label>
+    <label>Gemini ile incele<input id="ai" type="checkbox" disabled></label>
+    <a class="row" href="gemini.html" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4Q11 13 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4ZM19 1v7m-3.5-3.5h7"/></svg>Gemini API anahtarı <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+    <a class="row" href="https://github.com/bagatarhansinan/kaporta-onizleme" target="_blank" rel="noreferrer">Kaynak kodu ↗</a>
   </section>
-  <section aria-label="Konut karşılaştırması">
-    <a href="housing.html" target="_blank" rel="noopener">Konutları karşılaştır ↗</a>
+  <section id="details" hidden>
+    <h2 id="report"></h2><p id="subject"></p>
+    <div id="evidence"></div><p id="note"></p>
+    <button class="cta" id="ask">Satıcıya sorulacakları gör</button>
   </section>
-  <section aria-labelledby="settings-title">
-    <h2 id="settings-title">Ayarlar</h2>
-    <label><span>Kaporta önizlemesi</span><input id="preview" type="checkbox" disabled></label>
-    <label><span>Videolu inceleme</span><input id="video" type="checkbox" disabled></label>
-    <label><span>Gemini ile incele</span><input id="ai" type="checkbox" disabled></label>
-    <a class="support-link" href="gemini.html" target="_blank" rel="noopener">Gemini API anahtarı ↗</a>
-    <p id="settings-status" class="status" role="status"></p>
+  <section id="message" hidden>
+    <h2>Satıcıya sor</h2><p>Mesajı düzenleyip kopyalayabilirsin. Otomatik gönderilmez.</p>
+    <textarea id="draft" aria-label="Satıcıya mesaj"></textarea>
+    <button class="cta" id="copy">Mesajı kopyala</button>
   </section>
-  <section aria-labelledby="support-title">
-    <h2 id="support-title">Destek ol</h2>
-    <p>LÖSEV’e bağış yaparak çalışmalarıma destek olabilirsin.</p>
-    <a class="support-link" href="https://www.losev.org.tr/bagis" target="_blank" rel="noopener noreferrer">LÖSEV’e bağış yap ↗</a>
-  </section>
-  <footer><a href="https://github.com/bagatarhansinan/kaporta-onizleme" target="_blank" rel="noopener noreferrer">Kaynak kodu ↗</a> · <a href="https://bagatarhan.com.tr/" target="_blank" rel="noopener noreferrer">bagatarhan.com.tr ↗</a></footer>
-  <script src="popup.js"></script>
+</main>
+<div role="status" id="status"></div>
+<script src="popup.js"></script>
 </body>
 </html>

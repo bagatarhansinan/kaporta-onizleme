@@ -146,3 +146,38 @@ test('Endeks kartı yüklendiğinde TL değeri kaydedilir',async t=>{
   await delay(130);
   assert.equal(data['housing-index:123']?.price,33928);
 });
+
+function checkListing(t, slug, description, technical, diagram='') {
+  const {w,run}=page(t,'ilan/'+slug+'-123/detay',
+    '<main><h1>Örnek ilan</h1><div id="classifiedDescription">'+description+'</div>'+
+    '<ul class="classifiedInfoList">'+Object.entries(technical).map(([label,value])=>
+      '<li><strong>'+label+'</strong><span>'+value+'</span></li>').join('')+'</ul>'+diagram+'</main>');
+  const listeners=[];
+  w.chrome.runtime.onMessage.addListener=fn=>listeners.push(fn);
+  run(scripts);
+  return enabled=>{
+    let data;
+    for(const fn of listeners) fn({type:'listing-check',enabled},{id:'test'},reply=>{data=reply;});
+    return data;
+  };
+}
+
+test('İlan kontrolü kilometre ve kaporta çelişkilerini ayrı gösterir',t=>{
+  const inspect=checkListing(t,'vasita-otomobil-bmw','85 bin km. Tamamen boyasız.',{KM:'108.000'},
+    '<div class="car-parts"><div class="front-right-door painted-new"></div></div>');
+  assert.equal(inspect(false).issues,undefined);
+  assert.deepEqual(Array.from(inspect(true).issues,x=>x.label),['Kilometre','Kaporta']);
+});
+test('Bakım kilometresi ve hariç tutulan işlemler çelişki sayılmaz',t=>{
+  const inspect=checkListing(t,'vasita-otomobil-bmw','Bakım 90.000 km’de. Boyasız, kapı hariç.',{KM:'108.000'},
+    '<div class="car-parts"><div class="front-right-door painted-new"></div></div>');
+  assert.equal(inspect(true).issues.length,0);
+});
+test('Konut kontrolü net alan, brüt alan ve bina yaşını ayırır',t=>{
+  const inspect=checkListing(t,'emlak-konut-satilik-daire','90 m² net, brüt 105 m2. 5 yıllık bina.',
+    {'m² (Net)':'78 m²','m² (Brüt)':'105 m²','Bina Yaşı':'11'});
+  const result=inspect(true);
+  assert.equal(result.home,true);
+  assert.equal(result.compared,3);
+  assert.deepEqual(Array.from(result.issues,x=>x.label),['Net alan','Bina yaşı']);
+});

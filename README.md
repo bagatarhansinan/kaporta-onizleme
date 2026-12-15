@@ -5,6 +5,7 @@ Sahibinden.com araç ve konut ilanları için karşılaştırma ve yapay zekâ d
 Uzantı ve bağımsız veri servisi [MIT lisanslıdır](LICENSE). Uzantı doğrudan kaynak klasöründen çalışır. Derleme, geliştirici hesabı veya ortak API anahtarı gerekmez. [Kendi veri servisini çalıştır](service/README.md) · [Katkı rehberi](CONTRIBUTING.md)
 
 ## Özellikler
+- **İlan kontrolü:** İlan detayında uzantı simgesine tıkla. Araçlarda kilometre ve kaporta, konutlarda net/brüt alan ve bina yaşı için açıklamadaki belirgin ifadeler teknik alanlarla karşılaştırılır. İşlem tarayıcıda çalışır, Gemini anahtarı gerekmez. Uyarıya tıklayarak farkları inceleyebilir ve satıcıya soracağın soruları kopyalayabilirsin. Otomatik mesaj gönderilmez. Bu kontrol her ifadeyi tanımaz ve ilanı doğrulamaz. Ayarlardan kapatabilirsin.
 - **Kaporta önizleme:** Arama sonuçlarında ilan başlığının üzerine gelince kaporta şeması, renk göstergesi (`B / LB / D`) ve ağır hasar kaydını gösterir.
 - **Konut karşılaştırması:** Satılık ve kiralık konutları yan yana gösterir. Satılık konutun brüt metrekare fiyatını, açılan ilanın **Emlak Endeksi** sekmesinden okunan TL ortalamasıyla karşılaştırır.
 - **Videolu inceleme:** İlan detayında araç marka, model ve yılına göre eşleşen And Çetin YouTube incelemesini açar.

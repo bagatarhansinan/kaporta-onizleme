@@ -4,7 +4,7 @@
   mountListingReview(heading => setupHousingReview(heading, listing));
 })();
 
-function setupHousingReview(heading, listing) {
+function readHousingFields(listing) {
   const names = new Map([
     ['m² (brüt)', 'Brüt alan'], ['brüt m²', 'Brüt alan'],
     ['m² (net)', 'Net alan'], ['net m²', 'Net alan'],
@@ -15,25 +15,26 @@ function setupHousingReview(heading, listing) {
     ['asansör', 'Asansör'], ['otopark', 'Otopark'], ['balkon', 'Balkon']
   ]);
 
-  function collectFields() {
-    const fields = { 'İlan türü': listing[1] === 'kiralik' ? 'Kiralık' : 'Satılık' };
-    for (const row of document.querySelectorAll('.classifiedInfoList li, .classifiedInfoList tr, .classifiedInfoList .classifiedInfoItem, .classifiedInfoList dt')) {
-      const label = row.matches('dt') ? row : row.querySelector('strong, th, dt, td:first-child, label');
-      if (!label) continue;
-      const name = names.get(label.textContent.trim().replace(/\s*:\s*$/, '').toLocaleLowerCase('tr')
-        .replace(/m2/g, 'm²').replace(/\s+/g, ' ').replace(/m²\s*\(/, 'm² ('));
-      const value = ((row.matches('dt') && row.nextElementSibling?.matches('dd') ? row.nextElementSibling.textContent : null) ??
-        row.querySelector('dd')?.textContent ??
-        row.textContent.slice(row.textContent.indexOf(label.textContent) + label.textContent.length))
-        .replace(/^\s*:?\s*/, '').replace(/\s+/g, ' ').trim();
-      if (name && value && !/^(?:belirtilmemiş|bilgi yok|[-–—])$/i.test(value) && value.length <= 80) fields[name] = value;
-    }
-    const price = document.querySelector('.classifiedInfo h3, .classified-price-wrapper')?.textContent
-      .match(/\d[\d.]*(?:,\d+)?\s*(?:TL|₺)/i)?.[0];
-    if (price) fields.Fiyat = price;
-    return fields;
+  const fields = { 'İlan türü': listing[1] === 'kiralik' ? 'Kiralık' : 'Satılık' };
+  for (const row of document.querySelectorAll('.classifiedInfoList li, .classifiedInfoList tr, .classifiedInfoList .classifiedInfoItem, .classifiedInfoList dt')) {
+    const label = row.matches('dt') ? row : row.querySelector('strong, th, dt, td:first-child, label');
+    if (!label) continue;
+    const name = names.get(label.textContent.trim().replace(/\s*:\s*$/, '').toLocaleLowerCase('tr')
+      .replace(/m2/g, 'm²').replace(/\s+/g, ' ').replace(/m²\s*\(/, 'm² ('));
+    const value = ((row.matches('dt') && row.nextElementSibling?.matches('dd') ? row.nextElementSibling.textContent : null) ??
+      row.querySelector('dd')?.textContent ??
+      row.textContent.slice(row.textContent.indexOf(label.textContent) + label.textContent.length))
+      .replace(/^\s*:?\s*/, '').replace(/\s+/g, ' ').trim();
+    if (name && value && !/^(?:belirtilmemiş|bilgi yok|[-–—])$/i.test(value) && value.length <= 80) fields[name] = value;
   }
+  const price = document.querySelector('.classifiedInfo h3, .classified-price-wrapper')?.textContent
+    .match(/\d[\d.]*(?:,\d+)?\s*(?:TL|₺)/i)?.[0];
+  if (price) fields.Fiyat = price;
+  return fields;
+}
 
+function setupHousingReview(heading, listing) {
+  const collectFields = () => readHousingFields(listing);
   const controls = document.createElement('div');
   controls.className = 'kp-review-controls';
   const storage = chrome.storage.local;

@@ -245,12 +245,19 @@ function baseModel(rowModel) {
 function videoLink(value) {
   try {
     const source = new URL(value);
-    const id = source.pathname.match(/^\/embed\/([\w-]{11})$/)?.[1];
-    if (source.origin !== 'https://www.youtube.com' || !id) return null;
+    if (source.username || source.password) return null;
+    let id;
+    if (source.origin === 'https://youtu.be') {
+      id = source.pathname.slice(1);
+    } else if (['https://www.youtube.com', 'https://youtube.com'].includes(source.origin)) {
+      id = source.pathname === '/watch' ? source.searchParams.get('v')
+        : source.pathname.match(/^\/embed\/([\w-]{11})\/?$/)?.[1];
+    }
+    if (!/^[\w-]{11}$/.test(id || '')) return null;
     const target = new URL('https://www.youtube.com/watch');
     target.searchParams.set('v', id);
-    const start = source.searchParams.get('start');
-    if (/^\d+$/.test(start || '')) target.searchParams.set('t', start);
+    const start = source.searchParams.get('start') || source.searchParams.get('t');
+    if (/^\d+s?$/.test(start || '')) target.searchParams.set('t', start.replace(/s$/, ''));
     return target.href;
   } catch {
     return null;

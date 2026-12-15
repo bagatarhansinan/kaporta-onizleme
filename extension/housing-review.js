@@ -17,13 +17,15 @@ function setupHousingReview(heading, listing) {
 
   function collectFields() {
     const fields = { 'İlan türü': listing[1] === 'kiralik' ? 'Kiralık' : 'Satılık' };
-    for (const row of document.querySelectorAll('.classifiedInfoList li, .classifiedInfoList tr, .classifiedInfoList .classifiedInfoItem')) {
-      const label = row.querySelector('strong, th, dt');
+    for (const row of document.querySelectorAll('.classifiedInfoList li, .classifiedInfoList tr, .classifiedInfoList .classifiedInfoItem, .classifiedInfoList dt')) {
+      const label = row.matches('dt') ? row : row.querySelector('strong, th, dt, td:first-child, label');
       if (!label) continue;
-      const name = names.get(label.textContent.trim().replace(/\s*:\s*$/, '').toLocaleLowerCase('tr'));
-      const value = (row.querySelector('dd')?.textContent ??
+      const name = names.get(label.textContent.trim().replace(/\s*:\s*$/, '').toLocaleLowerCase('tr')
+        .replace(/m2/g, 'm²').replace(/\s+/g, ' ').replace(/m²\s*\(/, 'm² ('));
+      const value = ((row.matches('dt') && row.nextElementSibling?.matches('dd') ? row.nextElementSibling.textContent : null) ??
+        row.querySelector('dd')?.textContent ??
         row.textContent.slice(row.textContent.indexOf(label.textContent) + label.textContent.length))
-        .replace(/^\s*:?\s*/, '').trim();
+        .replace(/^\s*:?\s*/, '').replace(/\s+/g, ' ').trim();
       if (name && value && !/^(?:belirtilmemiş|bilgi yok|[-–—])$/i.test(value) && value.length <= 80) fields[name] = value;
     }
     const price = document.querySelector('.classifiedInfo h3, .classified-price-wrapper')?.textContent
@@ -84,7 +86,7 @@ function setupHousingReview(heading, listing) {
         updateCompare(null);
       } else {
         const home = {
-          title: heading.textContent.trim(),
+          title: listingTitle(heading),
           type: listing[1] === 'kiralik' ? 'rent' : 'sale',
           url: location.origin + location.pathname,
           ...detailValues()

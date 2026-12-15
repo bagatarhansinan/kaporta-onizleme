@@ -6,7 +6,11 @@ async function initVehicleComparison() {
     if (!match || message.key !== 'vehicle:' + match[1]) return;
     reply(comparisonFields.collect(document));
   });
+  const detailMatch = vehicle.exec(location.pathname);
+  if (!detailMatch && location.pathname.startsWith('/ilan/')) return;
   const selected = new Set();
+  const changedDuringLoad = new Set();
+  let loading = true;
   const buttons = new Map();
   function refresh(key) {
     const button = buttons.get(key);
@@ -19,11 +23,16 @@ async function initVehicleComparison() {
     if (area !== 'local') return;
     for (const [key, change] of Object.entries(changes)) {
       if (!key.startsWith('vehicle:')) continue;
+      if (loading) changedDuringLoad.add(key);
       if (change.newValue) selected.add(key); else selected.delete(key);
       refresh(key);
     }
   });
-  for (const key of Object.keys(await chrome.storage.local.get(null))) selected.add(key);
+  const store = chrome.storage.local;
+  const keys = store.getKeys ? await store.getKeys() : Object.keys(await store.get(null));
+  for (const key of keys) if (key.startsWith('vehicle:') && !changedDuringLoad.has(key)) selected.add(key);
+  loading = false;
+  changedDuringLoad.clear();
 
   function place(anchor, url, detail) {
     const match = vehicle.exec(url.pathname);
@@ -46,7 +55,7 @@ async function initVehicleComparison() {
           refresh(key);
           return;
         }
-        const title = anchor.textContent.trim();
+        const title = detail ? listingTitle(anchor) : anchor.textContent.trim();
         const href = url.origin + url.pathname;
         const row = anchor.closest('tr');
         const fields = comparisonFields.collect(detail ? document : null, row);
@@ -59,24 +68,32 @@ async function initVehicleComparison() {
       finally { button.disabled = false; }
     };
   }
-  const heading = document.querySelector('.classifiedDetailTitle h1');
-  if (heading) {
+  if (detailMatch) {
+    const key = 'vehicle:' + detailMatch[1];
     const url = new URL(location.href);
-    place(heading, url, true);
-    const match = vehicle.exec(url.pathname);
-    const key = match && 'vehicle:' + match[1];
+    function mount() {
+      if (buttons.get(key)?.isConnected || location.pathname !== url.pathname) return;
+      const heading = listingHeading();
+      if (heading) place(heading.querySelector('h1') || heading, url, true);
+    }
+    mount();
+    const observer = new MutationObserver(mount);
+    observer.observe(document.body, { childList: true, subtree: true });
+    setTimeout(() => observer.disconnect(), 30000);
     if (selected.has(key)) {
-      const saved = (await chrome.storage.local.get(key))[key];
-      if (saved) {
-        const fields = { ...saved.fields, ...comparisonFields.collect(document) };
-        await chrome.storage.local.set({ [key]: { ...saved, fields } });
+      const saved = (await store.get(key))[key];
+      if (saved && selected.has(key)) {
+        const details = comparisonFields.collect(document);
+        if (Object.keys(details).some(name => saved.fields?.[name] !== details[name])) {
+          await store.set({ [key]: { ...saved, fields: { ...saved.fields, ...details } } });
+        }
       }
     }
+    return;
   }
-  if (heading) return;
 
   function scan(root) {
-    const selector = 'a.classifiedTitle[href], .searchResultsTitleValue a[href]';
+    const selector = 'a.classifiedTitle[href*="/ilan/vasita-"], .searchResultsTitleValue a[href*="/ilan/vasita-"]';
     const scanLink = link => {
       const url = parseKaportaUrl(link.href);
       if (url) place(link, url, false);

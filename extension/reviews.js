@@ -109,7 +109,7 @@ function setupVehicleReview(heading) {
     if (singleMatch) return { cc: Number(singleMatch[1]), source: 'ilan beyanı' };
     const literMatch = raw.match(/\b([0-6][.,]\d)\b/);
     if (literMatch) return { cc: Math.round(Number(literMatch[1].replace(',', '.')) * 1000), source: 'ilan beyanı' };
-    const modelText = [field('Seri'), field('Model'), (heading.querySelector('h1') || heading).textContent].join(' ');
+    const modelText = [field('Seri'), field('Model'), listingTitle(heading)].join(' ');
     const modelLiter = modelText.match(/\b([0-5][.,]\d)\b/);
     if (modelLiter) return { cc: Math.round(Number(modelLiter[1].replace(',', '.')) * 1000), source: 'model adından tahmin' };
     return { cc: 0, source: '' };
@@ -137,7 +137,7 @@ function setupVehicleReview(heading) {
         .replace(/\s+/g, ' ').trim()
         .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[e-posta]')
         .replace(/(?:\+?90[\s.-]*)?0?\(?5\d{2}\)?[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}\b/g, '[telefon]');
-      facts.unshift('İlan başlığı: ' + (heading.querySelector('h1') || heading).textContent.trim());
+      facts.unshift('İlan başlığı: ' + listingTitle(heading));
       const summaryInput = facts.join('\n').slice(0, 3500) + '\nSatıcı açıklaması: ' +
         (description.slice(0, 4000) || 'Okunamadı.') +
         (description.length > 4000 ? ' [Açıklama kısaltıldı.]' : '');
@@ -235,7 +235,7 @@ function setupVehicleReview(heading) {
     const brand = field('Marka') || category.brand;
     const model = [field('Seri'), field('Model') || category.model].filter(Boolean).join(' ');
     const slug = location.pathname.split('/')[2].replace(/-\d+$/, '');
-    const years = [...new Set((heading.textContent + ' ' + slug).match(/\b(?:19|20)\d{2}\b/g) || [])];
+    const years = [...new Set((listingTitle(heading) + ' ' + slug).match(/\b(?:19|20)\d{2}\b/g) || [])];
     const yearField = field('Yıl') || field('Model Yılı');
     let rowYear;
     try {

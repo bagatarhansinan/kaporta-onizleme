@@ -148,16 +148,22 @@ const vehicleDiagram = (() => {
     for (const tile of doc.querySelectorAll('.car-parts > div')) {
       const index = diagramParts.findIndex(key => tile.classList.contains(key));
       const state = Object.keys(diagramStatuses).find(key => tile.classList.contains(key));
-      const marker = (tile.textContent || tile.getAttribute('title') || '').trim().toLocaleLowerCase('tr');
+      const marker = normalize(tile.textContent.trim() || tile.getAttribute('title') || '');
       if (index !== -1 && (marker === 'lb' || marker === 'lokal boyalı')) {
         result.set(parts[index], statuses['lokal boyalı']);
         continue;
       }
       if (index !== -1 && state) result.set(parts[index], diagramStatuses[state]);
     }
-    const damage = [...doc.querySelectorAll('.classifiedInfoList li')].find(row =>
-      normalize(row.querySelector('strong')?.textContent || '').replace(/\s*:$/, '') === 'ağır hasar kayıtlı');
-    return { parts: result, damage: damage?.querySelector('span')?.textContent.trim() || '' };
+    let damage = '';
+    for (const row of doc.querySelectorAll('.classifiedInfoList li, .classifiedInfoList tr')) {
+      const label = row.querySelector('strong, th, td:first-child, label');
+      if (!label || !/^ağır hasar (?:kayıtlı|kaydı)(?: mı| var mı)?[?: ]*$/.test(normalize(label.textContent))) continue;
+      damage = row.textContent.slice(row.textContent.indexOf(label.textContent) + label.textContent.length)
+        .replace(/^\s*:?\s*/, '').trim();
+      if (damage) break;
+    }
+    return { parts: result, damage };
   }
 
   const legendEntries = [

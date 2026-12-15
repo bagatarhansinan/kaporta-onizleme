@@ -4,8 +4,9 @@ const compareLink = document.querySelector('a[href="compare.html"]');
 
 async function updateCompareCount() {
   if (!compareLink) return;
-  const all = await chrome.storage.local.get(null);
-  const count = Object.keys(all).filter(key => key.startsWith('vehicle:')).length;
+  const store = chrome.storage.local;
+  const keys = store.getKeys ? await store.getKeys() : Object.keys(await store.get(null));
+  const count = keys.filter(key => key.startsWith('vehicle:')).length;
   compareLink.textContent = count
     ? `Seçilen araçları karşılaştır (${count}) ↗`
     : 'Seçilen araçları karşılaştır ↗';

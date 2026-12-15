@@ -8,6 +8,20 @@ const aiButton = document.querySelector('#ai-compare');
 const aiPanel = document.querySelector('#ai-result');
 const diagrams = new Map();
 const refreshState = new Map();
+const statusCells = new Map();
+const vehicles = new Map();
+let initializing = true;
+const changedDuringLoad = new Set();
+let renderTimer;
+function setRefreshStatus(key, message) {
+  if (message) refreshState.set(key, message);
+  else refreshState.delete(key);
+  const cell = statusCells.get(key);
+  if (cell) {
+    cell.hidden = !message;
+    cell.textContent = message || '';
+  }
+}
 let latestEntries = [];
 let scoresByKey = new Map();
 let comparisonPending = false;
@@ -150,17 +164,17 @@ function showValue(cell, name, value, key, isBest) {
 }
 
 async function render() {
-  const rawEntries = Object.entries(await chrome.storage.local.get(null))
-    .filter(([key, car]) => key.startsWith('vehicle:') && car && typeof car.href === 'string');
+  clearTimeout(renderTimer);
+  renderTimer = null;
+  const rawEntries = [...vehicles];
+  statusCells.clear();
   const entries = sortEntries(rawEntries, sortSelect?.value || 'added');
   latestEntries = rawEntries;
   const currentKey = comparisonKey(rawEntries);
   if (lastComparisonKey && lastComparisonKey !== currentKey) hideComparison();
   const showScores = !aiPanel.hidden && lastComparisonKey === currentKey;
 
-  for (const key of diagrams.keys()) {
-    if (!entries.some(([id]) => id === key)) diagrams.delete(key);
-  }
+  for (const key of diagrams.keys()) if (!vehicles.has(key)) diagrams.delete(key);
 
   table.replaceChildren();
   const count = entries.length;
@@ -220,12 +234,11 @@ async function render() {
     const score = showScores && scoresByKey.get(key);
     if (score) th.append(createScoreDetails(score));
 
-    if (refreshState.has(key)) {
-      const status = document.createElement('small');
-      status.className = 'car-status';
-      status.textContent = refreshState.get(key);
-      th.append(status);
-    }
+    const status = document.createElement('small');
+    status.className = 'car-status';
+    statusCells.set(key, status);
+    setRefreshStatus(key, refreshState.get(key));
+    th.append(status);
   }
 
   const body = table.createTBody();
@@ -242,14 +255,12 @@ async function render() {
 }
 
 async function refreshSavedListings() {
-  const saved = await chrome.storage.local.get(null);
-  for (const [key, car] of Object.entries(saved)) {
+  for (const [key, car] of latestEntries) {
     if (!key.startsWith('vehicle:') || !car || comparisonFields.hasDetails(car.fields)) continue;
     const listing = /^https:\/\/(?:www\.)?sahibinden\.com\/ilan\/vasita-(?:otomobil|arazi-suv-pickup)-[^/?#]+-(\d+)\/detay\/?$/.exec(car.href);
     if (!listing || key !== 'vehicle:' + listing[1]) continue;
-    if (!(await chrome.storage.local.get(key))[key]) continue;
-    refreshState.set(key, 'İlan okunuyor…');
-    await render();
+    if (!vehicles.has(key) || comparisonFields.hasDetails(vehicles.get(key).fields)) continue;
+    setRefreshStatus(key, 'İlan okunuyor…');
     try {
       const [openTab] = await chrome.tabs.query({ url: car.href });
       let fields = openTab && await chrome.tabs.sendMessage(openTab.id, {
@@ -270,18 +281,17 @@ async function refreshSavedListings() {
           await chrome.storage.local.set({ [key]: { ...latest, fields: merged } });
         }
         if (!comparisonFields.hasDetails(merged)) {
-          refreshState.set(key, 'Bazı bilgiler eksik.');
+          setRefreshStatus(key, 'Bazı bilgiler eksik.');
         } else {
-          refreshState.delete(key);
+          setRefreshStatus(key);
         }
       } else {
         throw new Error();
       }
     } catch {
-      refreshState.set(key, 'Detay okunamadı. İlanı açarak güncelle.');
+      setRefreshStatus(key, 'Detay okunamadı. İlanı açarak güncelle.');
     }
   }
-  await render();
 }
 
 function buildCompareFacts(entries) {
@@ -452,6 +462,31 @@ clearAllBtn.addEventListener('click', async () => {
 sortSelect.onchange = render;
 differences.onchange = render;
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && Object.keys(changes).some(key => key.startsWith('vehicle:'))) render();
+  if (area !== 'local') return;
+  for (const [key, { newValue }] of Object.entries(changes)) {
+    if (!key.startsWith('vehicle:')) continue;
+    if (initializing) changedDuringLoad.add(key);
+    if (typeof newValue?.href === 'string') vehicles.set(key, newValue);
+    else {
+      vehicles.delete(key);
+      refreshState.delete(key);
+    }
+    if (!initializing && !renderTimer) renderTimer = setTimeout(render, 30);
+  }
 });
-render().then(refreshSavedListings);
+
+async function initializeComparison() {
+  const saved = await chrome.storage.local.get(null);
+  for (const [key, car] of Object.entries(saved)) {
+    if (key.startsWith('vehicle:') && typeof car?.href === 'string' && !changedDuringLoad.has(key)) {
+      vehicles.set(key, car);
+    }
+  }
+  changedDuringLoad.clear();
+  initializing = false;
+  await render();
+  await refreshSavedListings();
+}
+initializeComparison().catch(() => {
+  document.querySelector('#summary').textContent = 'Araçlar yüklenemedi. Sayfayı yenileyip tekrar dene.';
+});

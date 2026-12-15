@@ -255,7 +255,7 @@ thead tr > th:first-child { z-index: 3; background: #e2eaf1; }
   font-size: 12px;
 }
 .btn-remove:hover { border-color: #c2524c; color: #9c2b25; background: #fff5f4; }
-.car-status { display: block; margin-top: 6px; font-size: 12px; color: #5b6e82; font-weight: 400; }
+.car-status:not([hidden]) { display: block; margin-top: 6px; font-size: 12px; color: #5b6e82; font-weight: 400; }
 
 .badge {
   display: inline-block;

@@ -37,12 +37,23 @@ const kaportaHousingIndex = (() => {
     return place.every(Boolean) ? regionPrefix + JSON.stringify(place) : '';
   }
 
+  const months = 'ocak şubat mart nisan mayıs haziran temmuz ağustos eylül ekim kasım aralık'.split(' ');
+  function periodNumber(reference) {
+    const period = String(reference.period).trim().toLocaleLowerCase('tr');
+    const iso = /^(20\d\d)-(0[1-9]|1[0-2])$/.exec(period);
+    if (iso) return Number(iso[1]) * 12 + Number(iso[2]);
+    const [month, year] = period.split(/\s+/);
+    const index = months.indexOf(month);
+    return index >= 0 && /^20\d\d$/.test(year) ? Number(year) * 12 + index + 1 : 0;
+  }
+
   function referenceFor(read, listingId, region) {
-    const references = [listingId && read(prefix + listingId), region && read(region),
-      region?.startsWith(regionPrefix) && read(remotePrefix + region.slice(regionPrefix.length))];
+    const validRegion = typeof region === 'string' && region.startsWith(regionPrefix);
+    const references = [listingId && read(prefix + listingId), validRegion && read(region),
+      validRegion && read(remotePrefix + region.slice(regionPrefix.length))];
     return references.filter(reference => reference && reference.price > 0 &&
       Number.isFinite(reference.savedAt) && Date.now() - reference.savedAt <= expiry)
-      .sort((first, second) => second.savedAt - first.savedAt)[0];
+      .sort((first, second) => periodNumber(second) - periodNumber(first) || second.savedAt - first.savedAt)[0];
   }
 
   async function refreshRegions(keys, read) {
@@ -50,7 +61,7 @@ const kaportaHousingIndex = (() => {
     if (read(cooldownKey) > now) return;
     const regions = [];
     for (const key of new Set(keys)) {
-      if (!key?.startsWith(regionPrefix) || requested.get(key) > now) continue;
+      if (typeof key !== 'string' || !key.startsWith(regionPrefix) || requested.get(key) > now) continue;
       const suffix = key.slice(regionPrefix.length);
       if (read(remotePrefix + suffix)?.savedAt > now - 6 * 60 * 60 * 1000) continue;
       let place;
@@ -129,17 +140,19 @@ const kaportaHousingIndex = (() => {
     let previous = '';
     let readTimer;
     function read() {
-      if (!nominalTL) return;
-      const title = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"],strong')].find(element =>
-        element.getClientRects().length && element.textContent.trim().toLocaleLowerCase('tr') === heading);
+      readTimer = null;
+      if (!nominalTL || !chrome.runtime?.id || detailPath.exec(location.pathname)?.[1] !== listingId) return;
+      const scope = document.getElementById('realEstateIndexTab') || document;
+      const title = [...scope.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"],strong')].find(element =>
+        element.textContent.trim().toLocaleLowerCase('tr') === heading && element.getClientRects().length);
       const result = title && readCard(title);
       if (!result?.price) return;
-      const signature = result.period + '|' + result.price;
+      const region = breadcrumbRegion();
+      const signature = result.period + '|' + result.price + '|' + JSON.stringify(region);
       if (signature === previous) return;
       previous = signature;
       const reference = { ...result, savedAt: Date.now() };
       const values = { [prefix + listingId]: reference };
-      const region = breadcrumbRegion();
       if (region) values[regionKey(region.city, region.district)] = reference;
       chrome.storage.local.set(values)
         .then(() => {
@@ -156,7 +169,7 @@ const kaportaHousingIndex = (() => {
         .catch(() => { if (previous === signature) previous = ''; });
     }
     function schedule() {
-      clearTimeout(readTimer);
+      if (readTimer || !nominalTL) return;
       readTimer = setTimeout(read, 50);
     }
     document.addEventListener('click', event => {
@@ -167,7 +180,15 @@ const kaportaHousingIndex = (() => {
       nominalTL = label === 'TL';
       if (nominalTL) schedule();
     }, true);
-    new MutationObserver(schedule).observe(document.body, {
+    new MutationObserver(records => {
+      if (readTimer || !nominalTL) return;
+      const panel = document.getElementById('realEstateIndexTab');
+      if (records.some(({ target, type }) => {
+        if (panel) return panel.contains(target) || target.contains(panel) ||
+          target.parentElement?.closest('.search-result-bc');
+        return type !== 'attributes' || target.matches('section, [role="tabpanel"], [id*="Index"]');
+      })) schedule();
+    }).observe(document.body, {
       subtree: true, childList: true, characterData: true,
       attributes: true, attributeFilter: ['hidden', 'aria-hidden', 'class', 'style']
     });

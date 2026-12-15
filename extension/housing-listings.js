@@ -1,4 +1,5 @@
-(() => {
+(function initHousingListings() {
+  if (location.pathname.startsWith('/ilan/')) return;
   const marker = 'kp-housing-unit';
   const compareMarker = 'kp-housing-compare';
   const listingPattern = /^\/ilan\/emlak-konut-(satilik|kiralik)-([^-\/]+)-[^/]+-(\d+)\/detay\/?$/;
@@ -167,11 +168,25 @@
 
   const table = document.querySelector('#searchResultsTable') ||
     [...document.querySelectorAll(listingLinks)].map(link => link.closest('table')).find(Boolean);
-  if (!table) return;
+  if (!table) {
+    const observer = new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node.nodeType !== 1 || !(node.matches(listingLinks) || node.querySelector(listingLinks))) continue;
+        if (!document.querySelector('table ' + listingLinks)) continue;
+        observer.disconnect();
+        initHousingListings();
+        return;
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    setTimeout(() => observer.disconnect(), 30000);
+    return;
+  }
   const changesSinceLoad = new Set();
   let loadingSelection = true;
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local') return;
+    if (area !== 'local' || !Object.keys(changes).some(key => key.startsWith(indexPrefix) ||
+        key.startsWith('housing:listing:') || key === kaportaHousingIndex.cooldownKey)) return;
     for (const [key, change] of Object.entries(changes)) {
       if (key.startsWith(indexPrefix) || key === kaportaHousingIndex.cooldownKey) {
         if (loadingSelection) changesSinceLoad.add(key);
@@ -199,14 +214,19 @@
   });
   let updateTimer;
   function scheduleUpdate() {
-    clearTimeout(updateTimer);
-    updateTimer = setTimeout(update, 50);
+    if (updateTimer) return;
+    updateTimer = setTimeout(() => {
+      updateTimer = null;
+      update();
+    }, 50);
   }
-  update();
+  scheduleUpdate();
   new MutationObserver(records => {
     if (records.every(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-      return target?.closest('.' + marker + ', .' + compareMarker);
+      if (target?.closest('.' + marker + ', .' + compareMarker)) return true;
+      return record.type === 'childList' && !record.removedNodes.length &&
+        [...record.addedNodes].every(node => node.classList?.contains(marker) || node.classList?.contains(compareMarker));
     })) return;
     scheduleUpdate();
   }).observe(table.parentElement, { childList: true, subtree: true, characterData: true });

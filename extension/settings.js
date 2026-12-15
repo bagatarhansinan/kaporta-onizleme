@@ -13,14 +13,23 @@ const kaportaSettings = (() => {
   return { disabled: key => document.documentElement.hasAttribute('data-kp-no-' + key) };
 })();
 
+function listingHeading() {
+  return document.querySelector('.classifiedDetailTitle') ||
+    document.querySelector('#classifiedDetail h1, .classifiedDetail h1, main h1, h1[itemprop="name"]') ||
+    (document.querySelector('.classifiedInfoList') && document.querySelector('h1'));
+}
+
+function listingTitle(fallback) {
+  const heading = listingHeading() || fallback;
+  return (heading.querySelector('h1') || heading).textContent.trim();
+}
+
 function mountListingReview(setup) {
   const path = location.pathname;
   let controls, panel;
   function mount() {
     if (location.pathname !== path || (controls?.isConnected && panel?.isConnected)) return;
-    const title = document.querySelector('.classifiedDetailTitle') ||
-      document.querySelector('#classifiedDetail h1, .classifiedDetail h1, main h1, h1[itemprop="name"]') ||
-      (document.querySelector('.classifiedInfoList') && document.querySelector('h1'));
+    const title = listingHeading();
     if (!title) return;
     if (!controls) [controls, panel] = setup(title);
     title.after(controls, panel);
